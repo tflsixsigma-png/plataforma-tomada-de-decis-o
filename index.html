@@ -174,6 +174,12 @@
   .kpi b{display:block;font-family:'Spline Sans Mono',monospace;font-size:1.12rem;color:var(--navy);}
   .kpi span{font-size:.8rem;}
   @media(max-width:640px){ .tbranch{grid-template-columns:1fr;} }
+  ul.ins{margin:8px 0 0 20px;}
+  ul.ins li{margin-bottom:8px;}
+  ul.ins b{color:var(--navy);}
+  .say{background:var(--navy);color:#fff;border-radius:12px;padding:18px 20px;margin:16px 0;}
+  .say .tagline{color:var(--gold-soft);margin-bottom:6px;}
+  .say p{color:#fff;font-size:1rem;}
   #printReport{display:none;}
   @media print{
     @page{margin:17mm 14mm;}
@@ -188,7 +194,10 @@
     #printReport thead th{background:#0a1e44 !important;color:#fff !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
     #printReport td:first-child,#printReport th:first-child{text-align:left;font-weight:700;}
     #printReport tr.win td{background:#fdefc8 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
-    #printReport .pb{break-inside:avoid;}
+    #printReport .pb, #printReport .say{break-inside:avoid;}
+    #printReport .say{background:#fff !important;border:1.5pt solid #0a1e44;padding:7pt 10pt;margin:8pt 0;}
+    #printReport .say p, #printReport .say .tagline{color:#111 !important;}
+    #printReport ul.ins li{margin-bottom:4pt;}
     #printReport *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
     #printReport h3{font-size:11pt;margin:10pt 0 4pt;}
     #printReport .note{border-left:2.5pt solid #f5a800;padding:4pt 9pt;margin:6pt 0;background:none;}
@@ -768,6 +777,7 @@ function analysisBody(d){
   h+='<h3 style="margin-top:22px;">O que cada critério significa</h3>'+
     r.methods.map(function(x){return '<details class="dg"><summary>'+x.t+' <span>→ '+esc(d.alts[x.win])+'</span></summary><div>'+x.diag+'</div></details>';}).join('');
   if(d.mode==='builder'&&d.builder) h+=sensHTML(d,r);
+  h+=insDtsi(d,m,r);
   return h;
 }
 var SENS=[['Margem do novo produto','margin'],['Tamanho do mercado','market'],['Participação de mercado','share'],['Custo de lançamento','launch'],['Canibalização','cannib']];
@@ -786,6 +796,123 @@ function sensHTML(d,r){
     '<div class="scroll" style="margin-top:10px;"><table class="dt"><thead><tr><th>Premissa</th><th>−30%</th><th>+30%</th></tr></thead><tbody>'+
     rows.map(function(x){return '<tr><td>'+x.name+'</td><td'+(x.cl?' class="chg"':'')+'>'+esc(x.lo)+'</td><td'+(x.ch?' class="chg"':'')+'>'+esc(x.hi)+'</td></tr>';}).join('')+
     '</tbody></table></div>';
+}
+
+/* ================= INSIGHTS EXECUTIVOS ================= */
+function insBox(items,say,next){
+  return '<h3 style="margin-top:24px;">Insights executivos</h3><ul class="ins">'+
+    items.map(function(x){return '<li><b>'+x[0]+'.</b> '+x[1]+'</li>';}).join('')+'</ul>'+
+    '<div class="say"><p class="tagline">Como comunicar a decisão</p><p>“'+say+'”</p></div>'+
+    '<div class="note"><b>Próximo passo.</b> '+next+'</div>';
+}
+function hurwiczSwitch(m){
+  var prev=null, out=[];
+  for(var a=0;a<=100;a++){
+    var al=a/100, best=-Infinity, bi=0;
+    m.forEach(function(r,i){ var t=al*Math.max.apply(null,r)+(1-al)*Math.min.apply(null,r); if(t>best+1e-9){ best=t; bi=i; } });
+    if(prev!==null&&bi!==prev) out.push({a:al,from:prev,to:bi});
+    prev=bi;
+  }
+  return out;
+}
+function insDtsi(d,m,r){
+  var n=d.alts.map(esc), S=d.states.map(esc), st=r.stats, L=r.leaders, x=L[0], it=[], say, next;
+  if(m.every(function(row){return row.join()===m[0].join();})) return '<div class="note warn"><b>Sem diferença entre as alternativas.</b> Todas têm os mesmos resultados; revise a matriz antes de interpretar a análise.</div>';
+  function worst(i){ return S[m[i].indexOf(st.mn[i])]; }
+  function bestS(i){ return S[m[i].indexOf(st.mx[i])]; }
+  var top=r.methods[0].win, floor=r.methods[1].win;
+  if(L.length===1) it.push(['Robustez',n[x]+' é indicada por '+r.top+' de 6 critérios. '+(r.top>=4?'A escolha se sustenta sob perfis de risco bem diferentes.':'Lidera, mas sem maioria ampla: a escolha ainda depende do perfil de risco.')]);
+  else it.push(['Sem consenso','Os critérios se dividem entre '+listPt(L.map(function(i){return n[i];}))+'. A matriz não decide sozinha: falta definir o apetite a risco.']);
+  it.push(['Exposição',L.map(function(i){return st.mn[i]===st.mx[i] ? n[i]+' rende '+fmt(st.mn[i])+' em qualquer cenário' : n[i]+' varia de '+fmt(st.mn[i])+' ('+worst(i)+') a '+fmt(st.mx[i])+' ('+bestS(i)+')';}).join('; ')+'.']);
+  if(top!==floor) it.push(['Teto contra piso',n[top]+' pode render até '+fmt(st.mx[top]-st.mx[floor])+' a mais que '+n[floor]+' no melhor cenário, mas no pior fica '+fmt(st.mn[floor]-st.mn[top])+' abaixo.']);
+  var sw=hurwiczSwitch(m);
+  if(sw.length) it.push(['Onde a recomendação muda','No critério de Hurwicz, '+sw.map(function(q){return 'a partir de α ≈ '+fa(q.a)+' a indicação passa de '+n[q.from]+' para '+n[q.to];}).join('; ')+'. Esse é o grau de otimismo que separa as opções.']);
+  else it.push(['Estabilidade','No critério de Hurwicz a indicação é '+n[r.methods[5].win]+' para qualquer grau de otimismo.']);
+  r.dominated.forEach(function(q){ it.push(['Fora da pauta',n[q.a]+' é dominada por '+n[q.by]+' e pode ser retirada da discussão.']); });
+  if(L.length===1){
+    say='Recomendamos '+n[x]+'. É a alternativa indicada por '+r.top+' de 6 critérios de decisão. No pior cenário ('+worst(x)+') o resultado é '+fmt(st.mn[x])+'; no melhor ('+bestS(x)+'), '+fmt(st.mx[x])+'.'+
+      (top!==x?' A opção de maior potencial, '+n[top]+', foi preterida porque no pior cenário chega a '+fmt(st.mn[top])+'.':'');
+  }else{
+    var a=L.slice().sort(function(i,j){return st.mn[j]-st.mn[i];})[0], b=L.slice().sort(function(i,j){return st.mx[j]-st.mx[i];})[0];
+    say='Há empate entre '+listPt(L.map(function(i){return n[i];}))+'. '+(a!==b?n[a]+' protege o pior caso (mínimo de '+fmt(st.mn[a])+'), enquanto '+n[b]+' busca o maior ganho (máximo de '+fmt(st.mx[b])+'). ':'')+
+      'Precisamos definir quanto a empresa aceita perder antes de escolher.';
+  }
+  var cm=d.states.map(function(_,j){return Math.max.apply(null,m.map(function(row){return row[j];}));}), reg=m[x].map(function(v,j){return cm[j]-v;}), jx=reg.indexOf(Math.max.apply(null,reg));
+  var spread=d.states.map(function(_,j){ var v=L.map(function(i){return m[i][j];}); return Math.max.apply(null,v)-Math.min.apply(null,v); }), js=spread.indexOf(Math.max.apply(null,spread));
+  next=L.length>1 ? 'Defina o limite de perda aceitável: com ele, a escolha entre as opções empatadas fica determinada. O cenário que mais as separa é '+S[js]+' (diferença de '+fmt(spread[js])+' entre elas); é sobre ele que vale buscar mais informação.'
+    : reg[jx]>0 ? 'O maior arrependimento de '+n[x]+' ocorre em '+S[jx]+' ('+fmt(reg[jx])+' a menos que a melhor opção desse cenário). Reduzir a incerteza sobre esse cenário, com pesquisa ou piloto, é a informação mais valiosa antes de decidir.'
+    : n[x]+' é a melhor opção em todos os cenários: não há ganho em adiar a decisão.';
+  return insBox(it,say,next);
+}
+function insVme(d,c){
+  var n=d.alts.map(esc), S=d.states.map(esc), o=n.map(function(_,i){return i;}).sort(function(a,b){return c.ev[b]-c.ev[a];}), b=o[0], s2=o[1], gap=c.ev[b]-c.ev[s2], it=[];
+  var ploss=c.m[b].reduce(function(a,v,j){return a+(v<0?c.p[j]:0);},0);
+  var mean=c.m.map(function(r){return r.reduce(function(a,v){return a+v;},0)/r.length;}), lap=mean.indexOf(Math.max.apply(null,mean));
+  var small=Math.abs(gap)<0.05*Math.max(Math.abs(c.ev[b]),1e-9);
+  it.push(['Vantagem',n[b]+' supera '+n[s2]+', que vem em segundo lugar, em '+fmt(gap)+' de valor esperado.'+(small?' A diferença é pequena: mudanças modestas nas probabilidades podem inverter a ordem.':'')]);
+  it.push(['Risco',ploss>0 ? n[b]+' tem '+fmt(ploss*100)+'% de probabilidade de resultado negativo; a perda máxima é '+fmt(-c.mn[b])+' ('+S[c.m[b].indexOf(c.mn[b])]+').' : n[b]+' não tem resultado negativo em nenhum cenário.']);
+  it.push(['Dependência das probabilidades',lap!==b ? 'Com cenários igualmente prováveis a escolha seria '+n[lap]+'. A recomendação depende das probabilidades estimadas: registre de onde elas vieram.'
+    : 'A recomendação se mantém com cenários igualmente prováveis, o que indica menor dependência das probabilidades estimadas.']);
+  it.push(['Valor da informação','Uma pesquisa ou um piloto só se justifica se custar menos que '+fmt(c.evpi)+'.']);
+  var say='Recomendamos '+n[b]+': valor esperado de '+fmt(c.ev[b])+', contra '+fmt(c.ev[s2])+' de '+n[s2]+'. '+
+    (ploss>0?'Há '+fmt(ploss*100)+'% de chance de resultado negativo, com perda máxima de '+fmt(-c.mn[b])+'. ':'Não há cenário de prejuízo. ')+'Vale investir até '+fmt(c.evpi)+' em informação antes de decidir.';
+  var big=c.evpi>0.2*Math.abs(c.ev[b]);
+  var next=c.evpi<=0 ? 'A melhor alternativa é a mesma em todos os cenários: mais informação não muda a decisão.'
+    : big ? 'O valor da informação é alto frente ao ganho esperado. Avalie um piloto ou uma pesquisa antes do compromisso total.'
+    : 'O valor da informação é baixo frente ao ganho esperado: mais estudo tende a não mudar a decisão.';
+  return insBox(it,say,next);
+}
+function insAhp(d,c){
+  var n=d.alts.map(esc), K=d.states.map(esc), t=c.order[0], s2=c.order[1], mg=(c.score[t]-c.score[s2])*100, it=[];
+  function rank(i,j){ return c.norm.filter(function(r){return r[j]>c.norm[i][j]+1e-12;}).length+1; }
+  var rk=K.map(function(_,j){return rank(t,j);}), leads=K.filter(function(_,j){return rk[j]===1;}), wj=rk.indexOf(Math.max.apply(null,rk));
+  var wmax=c.w.indexOf(Math.max.apply(null,c.w)), wmin=c.w.indexOf(Math.min.apply(null,c.w));
+  it.push(['Margem',n[t]+' ficou '+fmt(mg)+' pontos percentuais à frente de '+n[s2]+'.'+(mg<1?' As duas estão praticamente empatadas: fatores fora do modelo podem decidir.':'')]);
+  it.push(['O que decidiu',K[wmax]+' ('+fmt(c.w[wmax]*100)+'%) foi o critério de maior peso. '+(wmin!==wmax?K[wmin]+' ('+fmt(c.w[wmin]*100)+'%) quase não diferencia as alternativas e pode ser tratado como requisito mínimo.':'')]);
+  it.push(['Pontos fortes',leads.length ? n[t]+' tem o melhor desempenho em '+listPt(leads)+'.' : n[t]+' não lidera em nenhum critério isolado: vence pelo equilíbrio.']);
+  if(rk[wj]>1) it.push(['Ponto fraco',n[t]+' fica em '+rk[wj]+'º lugar em '+K[wj]+'.']);
+  var say='Recomendamos '+n[t]+', em primeiro lugar com '+fmt(c.score[t]*100)+'% da pontuação; '+n[s2]+' vem em seguida, com '+fmt(c.score[s2]*100)+'%. '+
+    (leads.length?'Lidera em '+listPt(leads)+'. ':'Vence pelo equilíbrio entre os critérios. ')+(rk[wj]>1?'O ponto de atenção é '+K[wj]+', em que fica em '+rk[wj]+'º lugar.':'');
+  var next='Confirme com os decisores se os pesos calculados fazem sentido para a estratégia.'+(rk[wj]>1?' Se '+K[wj]+' for crítico, negocie esse ponto com '+n[t]+' antes de fechar.':'');
+  return insBox(it,say,next);
+}
+function insVpl(v,nb,irr,pb,m){
+  var K=vplK(v), fbe=v.invest/K, it=[], pos=nb>=0;
+  it.push(['Valor','No cenário base o projeto '+(pos?'cria':'destrói')+' valor: VPL de '+fmt(nb)+', o equivalente a '+fmt(Math.abs(nb)/v.invest*100)+'% do investimento.']);
+  if(irr!=null) it.push(['Retorno contra custo de capital','A TIR do cenário base é '+fmt(irr*100)+'%, '+fmt(Math.abs(irr*100-v.rate))+' pontos percentuais '+(irr*100>=v.rate?'acima':'abaixo')+' da taxa de desconto ('+fmt(v.rate)+'%).']);
+  it.push(['Ponto de equilíbrio','O VPL zera com fluxo anual de '+fmt(fbe)+'. '+(v.base>0?'O cenário base está '+fmt(Math.abs(v.base-fbe)/v.base*100)+'% '+(v.base>=fbe?'acima':'abaixo')+' desse ponto; ':'')+'o pessimista fica '+(v.pess>=fbe?'acima':'abaixo')+' dele.']);
+  it.push(['Risco',fmt(m.pneg*100)+'% das simulações terminaram com VPL negativo. Em um caso ruim (percentil 5), o VPL é '+fmt(m.p5)+'.']);
+  it.push(['Prazo',pb==null?'No cenário base o investimento não se paga dentro do horizonte de '+fmt(v.years)+' anos.':'No cenário base o investimento se paga em '+fmt(pb)+' anos, de um horizonte de '+fmt(v.years)+'.']);
+  var say='O projeto '+(pos?'cria':'destrói')+' valor de '+fmt(Math.abs(nb))+' no cenário base'+(irr!=null?' (TIR de '+fmt(irr*100)+'% contra custo de capital de '+fmt(v.rate)+'%)':'')+'. Ele se paga se o fluxo anual ficar acima de '+fmt(fbe)+'; estimamos entre '+fmt(v.pess)+' e '+fmt(v.otim)+'. A simulação aponta '+fmt(m.pneg*100)+'% de chance de destruir valor.';
+  var next=!pos ? 'No cenário base o projeto não se paga. Só segue se houver ganho estratégico fora do fluxo de caixa, e esse ganho precisa ser explicitado.'
+    : m.pneg>0.25 ? 'O risco de destruir valor é relevante. Antes de aprovar, avalie investir em etapas, reduzir o investimento inicial ou garantir em contrato parte do fluxo.'
+    : 'Aprovar com acompanhamento: o indicador a monitorar é o fluxo anual, que precisa ficar acima de '+fmt(fbe)+'.';
+  return insBox(it,say,next);
+}
+function insAbPlan(x,r){
+  var half=abPlan({base:x.base,mde:x.mde/2,alpha:x.alpha,power:x.power,daily:x.daily}), it=[];
+  if(!half.err) it.push(['Custo da precisão','Detectar metade desse efeito (mudança de '+pc(r.p1)+' para '+pc(half.p2)+') exigiria '+half.n.toLocaleString('pt-BR')+' observações por grupo, cerca de '+fmt(half.n/r.n)+' vezes mais.']);
+  if(r.days!=null) it.push(['Duração',r.days>30?'São '+r.days+' dias de teste. Se o prazo for longo demais, aceite um efeito mínimo maior ou direcione mais tráfego ao teste.'
+    : r.days<7?'O volume permite concluir em '+r.days+' dia(s), mas rode ao menos uma semana completa para cobrir a variação entre os dias da semana.'
+    : 'O teste leva cerca de '+r.days+' dias com o volume informado.']);
+  return '<h3 style="margin-top:24px;">Insights executivos</h3><ul class="ins">'+it.map(function(q){return '<li><b>'+q[0]+'.</b> '+q[1]+'</li>';}).join('')+'</ul>';
+}
+function insAbRes(x,r,pl,sig){
+  var it=[], lo=Math.round(r.lo*10000), hi=Math.round(r.hi*10000), under=!pl.err&&Math.min(x.nA,x.nB)<pl.n, up=r.pB>r.pA, say, next;
+  it.push(['Tamanho do efeito','A cada 10.000 visitantes, a versão B gera entre '+lo.toLocaleString('pt-BR')+' e '+hi.toLocaleString('pt-BR')+' conversões '+(lo<0&&hi>0?'de diferença em relação à A (o intervalo inclui zero)':'a mais que a A')+', com '+fmt(100-x.alpha)+'% de confiança.']);
+  it.push(['Evidência',sig?'O valor-p de '+(r.pv<0.001?'menos de 0,001':f3(r.pv))+' indica que uma diferença desse tamanho dificilmente apareceria por acaso.':'O valor-p de '+f3(r.pv)+' está acima de '+fmt(x.alpha)+'%: o resultado é compatível com nenhuma diferença real.']);
+  if(!pl.err) it.push(['Efeito planejado',r.lift==null?'Não foi possível calcular a variação relativa.':'A variação observada foi de '+(r.lift>=0?'+':'')+fmt(r.lift*100)+'%; o teste foi planejado para detectar '+fmt(x.mde)+'%.']);
+  if(sig&&up){
+    say='A nova versão converte '+pc(r.pB)+' contra '+pc(r.pA)+' da atual. A diferença é estatisticamente significativa: esperamos entre '+lo.toLocaleString('pt-BR')+' e '+hi.toLocaleString('pt-BR')+' conversões adicionais a cada 10.000 visitantes.';
+    next=under?'Adotar a versão B é defensável, mas a amostra ficou abaixo do planejado: acompanhe a conversão depois da mudança para confirmar o ganho.':'Adotar a versão B e acompanhar a conversão nas semanas seguintes para confirmar que o ganho se mantém.';
+  }else if(sig){
+    say='A nova versão converte '+pc(r.pB)+' contra '+pc(r.pA)+' da atual. A diferença é estatisticamente significativa e desfavorável à nova versão.';
+    next='Manter a versão A e investigar por que a B teve desempenho pior antes de testar uma nova variação.';
+  }else{
+    say='O teste não mostrou diferença confiável entre as versões ('+pc(r.pA)+' na atual e '+pc(r.pB)+' na nova). Com os dados disponíveis, não há base para afirmar que a mudança melhora o resultado.';
+    next=under?'A amostra ficou abaixo do planejado. Continue o teste até atingir '+pl.n.toLocaleString('pt-BR')+' observações por grupo antes de concluir.':'A amostra planejada foi atingida. Se a mudança tiver custo, mantenha a versão A; se for neutra em custo, a escolha pode seguir outros critérios.';
+  }
+  return insBox(it,say,next);
 }
 
 /* ================= VALOR ESPERADO ================= */
@@ -819,6 +946,7 @@ function vmeBody(d){
       return '<div class="tbranch'+(i===c.best?' best':'')+'"><div class="talt">'+esc(a)+'<span>VME = '+fmt(c.ev[i])+'</span></div><div>'+
         d.states.map(function(st,j){return '<div class="tleaf"><span>'+esc(st)+' ('+fmt(c.p[j]*100)+'%)</span><b>'+fmt(c.m[i][j])+'</b></div>';}).join('')+'</div></div>';
     }).join('')+'</div>';
+  h+=insVme(d,c);
   return h;
 }
 function sVme(d){
@@ -860,6 +988,7 @@ function ahpBody(d){
   h+='<h3 style="margin-top:22px;">Matriz normalizada</h3><p class="hint">Cada coluna soma 1. Nos critérios em que menor é melhor, usa-se o inverso do valor.</p>'+
     '<div class="scroll" style="margin-top:8px;"><table class="dt"><thead><tr><th>Alternativa</th>'+d.states.map(function(s){return '<th>'+esc(s)+'</th>';}).join('')+'<th>Pontuação</th></tr></thead><tbody>'+
     d.alts.map(function(a,i){return '<tr><td>'+esc(a)+'</td>'+c.norm[i].map(function(x){return '<td>'+f3(x)+'</td>';}).join('')+'<td><b>'+f3(c.score[i])+'</b></td></tr>';}).join('')+'</tbody></table></div>';
+  h+=insAhp(d,c);
   return h;
 }
 function sAhp(d){
@@ -930,6 +1059,7 @@ function vplBody(d){
   if(d.guess!=null) h+='<div class="note"><b>Sua posição inicial:</b> '+(d.guess===0?'investiria':'não investiria')+'. '+
     ((d.guess===0)===(nb>=0)?'Ela coincide com o sinal do VPL no cenário base.':'Ela contraria o sinal do VPL no cenário base: vale rever a intuição ou as premissas.')+'</div>';
   h+='<p class="hint">Como a simulação funciona: em cada rodada o fluxo anual é sorteado uma vez entre o pessimista e o otimista (distribuição triangular com pico no base) e vale para todo o horizonte; o investimento varia de forma uniforme dentro da faixa informada. A semente é fixa, então os mesmos dados geram sempre o mesmo resultado.</p>';
+  h+=insVpl(v,nb,irr,pb,m);
   return h;
 }
 function sVplIn(d){
@@ -988,7 +1118,7 @@ function abPlanHTML(d){
   return '<div class="kpis"><div class="kpi"><b>'+r.n.toLocaleString('pt-BR')+'</b><span>observações por grupo</span></div>'+
     '<div class="kpi"><b>'+(2*r.n).toLocaleString('pt-BR')+'</b><span>observações no total</span></div>'+
     '<div class="kpi"><b>'+(r.days==null?'n/d':r.days.toLocaleString('pt-BR')+' dias')+'</b><span>duração estimada do teste</span></div></div>'+
-    '<div class="note"><b>Leitura.</b> Para detectar uma mudança da taxa de '+pc(r.p1)+' para '+pc(r.p2)+', com '+fmt(x.alpha)+'% de significância e '+fmt(x.power)+'% de poder, cada grupo precisa de '+r.n.toLocaleString('pt-BR')+' observações. Defina esse número antes de começar e só analise o resultado depois de atingi-lo.</div>';
+    '<div class="note"><b>Leitura.</b> Para detectar uma mudança da taxa de '+pc(r.p1)+' para '+pc(r.p2)+', com '+fmt(x.alpha)+'% de significância e '+fmt(x.power)+'% de poder, cada grupo precisa de '+r.n.toLocaleString('pt-BR')+' observações. Defina esse número antes de começar e só analise o resultado depois de atingi-lo.</div>'+insAbPlan(x,r);
 }
 function abResHTML(d){
   var x=d.ab, r=abTest(x), pl=abPlan(x);
@@ -1007,6 +1137,7 @@ function abResHTML(d){
       'Não é possível afirmar que B difere de A: com estes dados, a diferença observada pode ser acaso. Isso não prova que as versões são iguais.')+'</div>';
   if(!pl.err&&Math.min(x.nA,x.nB)<pl.n) h+='<div class="note warn"><b>Amostra abaixo do planejado.</b> O menor grupo tem '+Math.min(x.nA,x.nB).toLocaleString('pt-BR')+' observações; o planejamento pedia '+pl.n.toLocaleString('pt-BR')+'. O teste tem menos poder para detectar o efeito mínimo definido.</div>';
   if(r.small) h+='<div class="note warn"><b>Poucas conversões.</b> Com menos de 10 conversões (ou não conversões) em um grupo, a aproximação normal usada no teste não é confiável.</div>';
+  h+=insAbRes(x,r,pl,sig);
   return h;
 }
 function sAbPlan(d){
@@ -1067,6 +1198,7 @@ function buildReport(){
     h+='<div class="pb"><h2>Sensibilidade (±30%)</h2><table><thead><tr><th>Premissa</th><th>−30%</th><th>+30%</th></tr></thead><tbody>'+
       sensRows(d,r).map(function(x){return '<tr><td>'+x.name+'</td><td>'+esc(x.lo)+'</td><td>'+esc(x.hi)+'</td></tr>';}).join('')+'</tbody></table></div>';
   }
+  h+=insDtsi(d,m,r);
   h+='<div class="pf">Apoio à Decisão · Desenvolvido por '+AUTHOR.name+' para fins educacionais · Em decisões sob incerteza não há resposta única: o resultado explicita o perfil de risco do decisor.</div>';
   document.getElementById('printReport').innerHTML=h;
 }
