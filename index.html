@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Apoio à Decisão</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,900&family=Spline+Sans:wght@400;500;600;700&family=Spline+Sans+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0a1e44; --navy-deep:#061230; --gold:#f5a800; --gold-soft:#ffce5c; --gold-ink:#7a5200;
+    --paper:#f4f1ea; --ink:#14213a; --muted:#3f4960; --line:rgba(10,30,68,.22);
+    --good:#17694a; --bad:#b02a1c;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Spline Sans',system-ui,sans-serif;background:var(--paper);color:var(--ink);line-height:1.6;}
+  h1,h2,h3{font-family:'Fraunces',Georgia,serif;color:var(--navy);line-height:1.15;}
+  h1{font-size:clamp(1.7rem,4vw,2.4rem);font-weight:900;}
+  h2{font-size:1.45rem;font-weight:600;margin-bottom:6px;}
+  h3{font-size:1.1rem;font-weight:600;margin-bottom:6px;}
+  .mono{font-family:'Spline Sans Mono',ui-monospace,monospace;}
+
+  header.top{background:var(--navy-deep);color:#fff;padding:14px 0;position:sticky;top:0;z-index:20;}
+  .top .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+  .brand{font-family:'Fraunces',Georgia,serif;font-weight:900;font-size:1.15rem;color:#fff;cursor:pointer;background:none;border:none;}
+  .brand em{color:var(--gold);font-style:normal;}
+  .crumbs{font-size:.85rem;color:#e8e3d6;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .crumbs button{background:none;border:none;color:var(--gold-soft);font:inherit;cursor:pointer;text-decoration:underline;}
+  .savestate{font-family:'Spline Sans Mono',monospace;font-size:.72rem;padding:4px 10px;border-radius:100px;border:1px solid rgba(255,255,255,.4);color:#fff;white-space:nowrap;}
+  .savestate.bad{background:var(--bad);border-color:var(--bad);}
+
+  .wrap{max-width:1040px;margin:0 auto;padding:0 16px;}
+  main{padding:30px 0 70px;}
+  .lede{font-size:1.02rem;color:var(--ink);max-width:700px;margin:8px 0 22px;}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:16px;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+  .spacer{flex:1;}
+  .hint{font-size:.86rem;color:var(--muted);margin-top:6px;}
+  .tagline{font-family:'Spline Sans Mono',monospace;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold-ink);font-weight:600;}
+
+  .btn{font-family:inherit;font-weight:600;font-size:.9rem;cursor:pointer;border:2px solid transparent;padding:10px 16px;border-radius:10px;min-height:42px;}
+  .btn:focus-visible, input:focus-visible, .pill:focus-visible{outline:3px solid var(--gold);outline-offset:2px;}
+  .b-pri{background:var(--gold);color:var(--navy-deep);font-weight:700;}
+  .b-pri:hover{background:var(--gold-soft);}
+  .b-pri:disabled{background:#d8d3c6;color:#6b6b6b;cursor:not-allowed;}
+  .b-navy{background:var(--navy);color:#fff;}
+  .b-navy:hover{background:#12306a;}
+  .b-out{background:#fff;color:var(--navy);border-color:var(--navy);}
+  .b-out:hover{background:#eef1f8;}
+  .b-danger{background:#fff;color:var(--bad);border-color:var(--bad);}
+  .b-danger.armed{background:var(--bad);color:#fff;}
+  .b-sm{padding:6px 12px;min-height:34px;font-size:.82rem;}
+
+  input.txt, textarea.txt{width:100%;font:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:10px;padding:10px 12px;}
+  input.txt:focus, textarea.txt:focus{border-color:var(--navy);outline:none;}
+  input.title-in{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:1.4rem;color:var(--navy);}
+  label.fld{display:block;font-size:.8rem;font-weight:700;color:var(--navy);margin:14px 0 5px;}
+
+  .badge{display:inline-block;font-family:'Spline Sans Mono',monospace;font-size:.68rem;font-weight:600;letter-spacing:.04em;padding:3px 9px;border-radius:100px;background:var(--navy);color:#fff;}
+  .badge.soon{background:#fff;color:var(--navy);border:1.5px solid var(--navy);}
+  .badge.ok{background:var(--good);}
+
+  /* stepper */
+  .stepper{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0;}
+  .sdot{font-family:'Spline Sans Mono',monospace;font-size:.76rem;font-weight:600;padding:8px 13px;border-radius:100px;border:2px solid var(--line);background:#fff;color:var(--muted);cursor:pointer;}
+  .sdot.on{background:var(--navy);border-color:var(--navy);color:#fff;}
+  .sdot.done{border-color:var(--good);color:var(--good);}
+  .sdot:disabled{cursor:not-allowed;opacity:.55;}
+
+  /* triage */
+  .q{padding:16px 0;border-top:1px solid var(--line);}
+  .q:first-of-type{border-top:none;}
+  .q p.qt{font-weight:600;color:var(--navy);margin-bottom:10px;}
+  .pill{font:inherit;font-size:.9rem;font-weight:600;padding:9px 16px;border-radius:100px;border:2px solid var(--navy);background:#fff;color:var(--navy);cursor:pointer;min-height:42px;}
+  .pill.sel{background:var(--navy);color:#fff;}
+  .rec{background:var(--navy);color:#fff;border-radius:14px;padding:22px;margin-top:8px;}
+  .rec h3{color:var(--gold-soft);font-size:1.25rem;}
+  .rec p, .rec li{color:#fff;font-size:.95rem;}
+  .rec ul{margin:8px 0 0 20px;}
+  .rec .sub{margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.3);}
+  .rec .tagline{color:var(--gold-soft);}
+  .rec .badge.soon{background:transparent;color:#fff;border-color:#fff;}
+
+  /* chips */
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;}
+  .chips input{font:inherit;font-weight:600;font-size:.9rem;border:2px solid var(--navy);border-radius:100px;padding:8px 14px;color:var(--navy);background:#fff;width:230px;max-width:100%;}
+
+  /* tables */
+  .scroll{overflow-x:auto;}
+  table.mx{border-collapse:separate;border-spacing:5px;}
+  table.mx th{font-size:.78rem;font-weight:700;color:var(--navy);text-align:center;padding:2px;}
+  table.mx td.lab{font-weight:700;font-size:.85rem;color:var(--navy);white-space:nowrap;padding-right:6px;}
+  table.mx input{font-family:'Spline Sans Mono',monospace;font-size:.92rem;font-weight:500;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:8px;padding:8px 4px;text-align:center;width:92px;}
+  table.mx input.nm{font-family:inherit;font-weight:700;color:var(--navy);width:150px;border-style:dashed;border-color:var(--navy);}
+  table.mx input.rn{text-align:left;width:190px;padding-left:9px;}
+  table.mx input:focus{border-color:var(--navy);border-style:solid;outline:none;background:#fffbee;}
+  table.mx tr.mk td{border-bottom:2px solid var(--navy);padding-bottom:8px;}
+  table.dt{border-collapse:collapse;width:100%;font-size:.88rem;background:#fff;}
+  table.dt th, table.dt td{border:1px solid var(--line);padding:9px 10px;text-align:center;}
+  table.dt thead th{background:var(--navy);color:#fff;font-size:.8rem;}
+  table.dt td:first-child, table.dt th:first-child{text-align:left;font-weight:700;}
+  table.dt td.neg{color:var(--bad);font-weight:700;}
+  table.dt tr.win td{background:#fdefc8;}
+  table.dt td.chg{background:#fde3df;color:var(--bad);font-weight:700;}
+  .g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;}
+  .formula{font-family:'Spline Sans Mono',monospace;font-size:.82rem;background:var(--navy-deep);color:#fff;padding:12px 14px;border-radius:10px;margin:14px 0;overflow-x:auto;}
+
+  /* analysis */
+  .alpha{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 18px;}
+  .alpha input{flex:1;min-width:180px;accent-color:var(--navy);}
+  .alpha .v{font-family:'Spline Sans Mono',monospace;font-weight:600;background:var(--navy);color:#fff;padding:4px 12px;border-radius:8px;}
+  details.dg{border:1px solid var(--line);border-radius:10px;background:#fff;margin-bottom:8px;}
+  details.dg summary{cursor:pointer;padding:12px 14px;font-weight:700;color:var(--navy);}
+  details.dg summary span{font-weight:500;color:var(--ink);}
+  details.dg div{padding:0 14px 14px;font-size:.92rem;}
+  .bar-row{display:flex;align-items:center;gap:12px;margin-bottom:10px;}
+  .bar-name{flex:none;width:36%;font-weight:700;font-size:.9rem;color:var(--navy);}
+  .bar-track{flex:1;height:26px;background:#e3dfd3;border-radius:7px;overflow:hidden;}
+  .bar-fill{height:100%;background:var(--navy);}
+  .bar-fill.lead{background:var(--gold);}
+  .bar-n{flex:none;width:52px;text-align:right;font-family:'Spline Sans Mono',monospace;font-weight:600;}
+  .note{border-left:5px solid var(--gold);background:#fff;padding:14px 16px;border-radius:0 10px 10px 0;margin:14px 0;font-size:.95rem;}
+  .note.warn{border-left-color:var(--bad);}
+  .note b{color:var(--navy);}
+  .nav{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap;}
+  .empty{border:2px dashed var(--line);border-radius:14px;padding:28px;text-align:center;color:var(--muted);}
+
+  .card ul{margin:6px 0 0 20px;}
+  .card li{margin-bottom:3px;}
+  .mcard{display:flex;flex-direction:column;}
+  .mcard .ask{font-weight:700;color:var(--navy);margin:10px 0 8px;}
+  .mcard .row{margin-top:auto;padding-top:14px;}
+  .sec{margin-top:18px;}
+  .sec h3{margin-bottom:4px;}
+  .opt{border:2px solid var(--navy);border-radius:12px;padding:18px;background:#fff;display:flex;flex-direction:column;}
+  .opt p{font-size:.92rem;margin-bottom:12px;}
+  .opt .row{margin-top:auto;}
+  textarea.paste{font-family:'Spline Sans Mono',monospace;font-size:.82rem;min-height:110px;margin-bottom:10px;white-space:pre;}
+  select.txt{width:100%;font:inherit;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:10px;padding:10px 12px;}
+  h1 .badge{vertical-align:middle;font-size:.72rem;}
+  .intro{font-size:1.05rem;border-left:5px solid var(--gold);padding:4px 0 4px 16px;margin-bottom:6px;}
+  .tri3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:18px;}
+  .tri3 > div{border:2px solid var(--navy);border-radius:12px;padding:16px;}
+  .tri3 h3{margin-bottom:6px;}
+  .tri3 ul{margin-left:18px;}
+  footer.foot{background:var(--navy-deep);color:#fff;padding:26px 0;}
+  footer.foot .wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap;}
+  footer.foot img{width:76px;height:76px;border-radius:50%;border:3px solid var(--gold);flex:none;}
+  footer.foot .who{flex:1;min-width:230px;}
+  footer.foot .nm{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:1.15rem;color:#fff;}
+  footer.foot p{font-size:.9rem;color:#fff;margin-top:2px;}
+  footer.foot a{display:inline-block;font-weight:700;font-size:.88rem;color:var(--navy-deep);background:var(--gold);padding:8px 16px;border-radius:100px;text-decoration:none;}
+  footer.foot a:hover{background:var(--gold-soft);}
+  footer.foot a:focus-visible{outline:3px solid #fff;outline-offset:2px;}
+  .crit{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;}
+  .crit input{font:inherit;font-weight:600;font-size:.9rem;border:2px solid var(--navy);border-radius:100px;padding:8px 14px;color:var(--navy);background:#fff;width:260px;max-width:100%;}
+  .crit select{font:inherit;font-size:.88rem;font-weight:600;border:2px solid var(--navy);border-radius:100px;padding:8px 12px;color:var(--navy);background:#fff;}
+  table.mx td.dirl{font-size:.74rem;font-weight:700;color:var(--gold-ink);text-align:center;}
+  .tree{margin-top:10px;}
+  .tbranch{border:2px solid var(--line);border-radius:10px;margin-bottom:8px;padding:10px 12px;display:grid;grid-template-columns:minmax(180px,1fr) 2fr;gap:12px;align-items:center;background:#fff;}
+  .tbranch.best{border-color:var(--navy);background:#fdefc8;}
+  .talt{font-weight:700;color:var(--navy);}
+  .talt span{display:block;font-family:'Spline Sans Mono',monospace;font-weight:600;font-size:.9rem;}
+  .tleaf{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding:3px 0;font-size:.88rem;}
+  .tleaf b{font-family:'Spline Sans Mono',monospace;}
+  .hist{display:flex;align-items:flex-end;height:170px;gap:2px;border-bottom:3px solid var(--navy);margin-top:10px;}
+  .hist div{flex:1;background:var(--navy);min-height:1px;}
+  .hist div.neg{background:var(--bad);}
+  .haxis{display:flex;justify-content:space-between;font-family:'Spline Sans Mono',monospace;font-size:.78rem;margin-top:4px;}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0;}
+  .kpi{border:2px solid var(--navy);border-radius:10px;padding:10px 12px;background:#fff;}
+  .kpi b{display:block;font-family:'Spline Sans Mono',monospace;font-size:1.12rem;color:var(--navy);}
+  .kpi span{font-size:.8rem;}
+  @media(max-width:640px){ .tbranch{grid-template-columns:1fr;} }
+  #printReport{display:none;}
+  @media print{
+    @page{margin:17mm 14mm;}
+    header.top, main, footer.foot{display:none !important;}
+    body{background:#fff;}
+    #printReport{display:block;font-size:10.5pt;color:#111;}
+    #printReport h1{font-size:19pt;}
+    #printReport h2{font-size:13pt;margin:14pt 0 5pt;}
+    #printReport .psub{font-size:9.5pt;border-bottom:2.5pt solid #f5a800;padding-bottom:7pt;margin-bottom:10pt;}
+    #printReport table{border-collapse:collapse;width:100%;font-size:9.5pt;margin:5pt 0 9pt;}
+    #printReport th,#printReport td{border:1pt solid #999;padding:4pt 6pt;text-align:center;}
+    #printReport thead th{background:#0a1e44 !important;color:#fff !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    #printReport td:first-child,#printReport th:first-child{text-align:left;font-weight:700;}
+    #printReport tr.win td{background:#fdefc8 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    #printReport .pb{break-inside:avoid;}
+    #printReport *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    #printReport h3{font-size:11pt;margin:10pt 0 4pt;}
+    #printReport .note{border-left:2.5pt solid #f5a800;padding:4pt 9pt;margin:6pt 0;background:none;}
+    #printReport .tbranch, #printReport .kpis, #printReport .hist{break-inside:avoid;}
+    #printReport .pd{border-left:2.5pt solid #f5a800;padding:4pt 9pt;margin:3pt 0 8pt;font-size:9.5pt;}
+    #printReport .pf{margin-top:14pt;border-top:1pt solid #999;padding-top:6pt;font-size:8.5pt;color:#555;}
+  }
+  @media(max-width:640px){
+    .bar-name{width:44%;} .card{padding:16px;}
+    table.mx input{width:78px;} table.mx input.rn{width:150px;} table.mx input.nm{width:120px;}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <button class="brand" data-act="home">Apoio à <em>Decisão</em></button>
+    <div class="crumbs" id="crumbs"></div>
+    <span class="savestate" id="saveState"></span>
+  </div>
+</header>
+<main><div class="wrap" id="app"></div></main>
+<footer class="foot"><div class="wrap" id="foot"></div></footer>
+<input type="file" id="imp" accept=".json,application/json" style="display:none">
+<input type="file" id="csv" accept=".csv,.txt,text/csv,text/plain" style="display:none">
+<div id="printReport"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ================= ARMAZENAMENTO ================= */
+var KEY='apoio_decisao_v1';
+var store={projects:[],triage:{}}, canSave=true;
+function loadStore(){
+  try{
+    var r=localStorage.getItem(KEY);
+    if(r){ var o=JSON.parse(r); if(o&&Array.isArray(o.projects)){ store=o; store.triage=store.triage||{}; store.projects.forEach(function(p){ p.decisions.forEach(migrate); }); } }
+    localStorage.setItem(KEY+'_t','1'); localStorage.removeItem(KEY+'_t');
+  }catch(e){ canSave=false; }
+}
+function save(){
+  try{ localStorage.setItem(KEY,JSON.stringify(store)); canSave=true; }catch(e){ canSave=false; }
+  renderSaveState();
+}
+function renderSaveState(){
+  var el=document.getElementById('saveState');
+  el.textContent = canSave ? 'Salvo neste navegador' : 'Sem salvamento: exporte o projeto';
+  el.className='savestate'+(canSave?'':' bad');
+}
+
+/* ================= AUTORIA ================= */
+var AUTHOR={
+  name:'Prof. Dr. Thiago Lima',
+  linkedin:'https://www.linkedin.com/in/thiago-lima-phd-8b69012a/',
+  lattes:'http://lattes.cnpq.br/0204895344524909',
+  photo:'data:image/jpeg;base64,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'
+};
+function renderFoot(){
+  document.getElementById('foot').innerHTML=
+    '<img src="'+AUTHOR.photo+'" alt="Foto de '+AUTHOR.name+'">'+
+    '<div class="who"><div class="nm">'+AUTHOR.name+'</div>'+
+    '<p>Plataforma desenvolvida para fins educacionais. Os resultados apoiam o aprendizado e não substituem a análise profissional de cada caso.</p></div>'+
+    '<a href="'+AUTHOR.linkedin+'" target="_blank" rel="noopener">LinkedIn</a>'+
+    '<a href="'+AUTHOR.lattes+'" target="_blank" rel="noopener">Currículo Lattes</a>';
+}
+
+/* ================= UTILITÁRIOS ================= */
+var ui={view:'home',pid:null,did:null,mk:null,armed:null,start:null};
+function resetStart(){ ui.start={pid:'new',pname:'',title:'',paste:'',err:''}; }
+resetStart();
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function num(v){ var x=parseFloat(String(v).replace(',','.')); return isFinite(x)?x:0; }
+function fmt(x){ return (Math.round(x*10)/10).toLocaleString('pt-BR'); }
+function fa(x){ return x.toFixed(2).replace('.',','); }
+function listPt(a){ return a.length<2 ? a.join('') : a.slice(0,-1).join(', ')+' e '+a[a.length-1]; }
+function projById(id){ for(var i=0;i<store.projects.length;i++) if(store.projects[i].id===id) return store.projects[i]; return null; }
+function proj(){ for(var i=0;i<store.projects.length;i++) if(store.projects[i].id===ui.pid) return store.projects[i]; return null; }
+function dec(){ var p=proj(); if(!p) return null; for(var i=0;i<p.decisions.length;i++) if(p.decisions[i].id===ui.did) return p.decisions[i]; return null; }
+function today(){ return new Date().toLocaleDateString('pt-BR'); }
+
+/* ================= MODELO ================= */
+function newDecision(){
+  return {id:uid(),title:'',created:today(),v:2,step:0,triage:{},method:'dtsi',guess:null,
+    alts:['Alternativa A','Alternativa B'],states:['Cenário 1','Cenário 2'],
+    mode:'direct',data:[[0,0],[0,0]],builder:null,alpha:0.5};
+}
+/* decisões salvas na versão anterior tinham a triagem como passo 1 */
+function migrate(d){
+  if(d.v!==2){ d.step=Math.max(0,(d.step||0)-1); d.v=2; }
+  if(!d.method) d.method='dtsi';
+  if(!d.triage) d.triage={};
+  if(!METHODS[d.method]) d.method='dtsi';
+  var mxs=FLOW[d.method].steps.length-1; if(d.step>mxs) d.step=mxs;
+}
+function defaultBuilder(d){
+  return {margin:0,marginOld:0,horizon:1,
+    market:d.states.map(function(){return 0;}),
+    share:d.alts.map(function(){return d.states.map(function(){return 0;});}),
+    launch:d.alts.map(function(){return 0;}),
+    cannib:d.alts.map(function(){return 0;})};
+}
+function ensureDims(d){
+  var R=d.alts.length, C=d.states.length, i, j;
+  function grid(g){ var n=[]; for(i=0;i<R;i++){ n[i]=[]; for(j=0;j<C;j++) n[i][j]=(g&&g[i]&&g[i][j]!=null)?g[i][j]:0; } return n; }
+  function vec(v,n){ var o=[]; for(i=0;i<n;i++) o[i]=(v&&v[i]!=null)?v[i]:0; return o; }
+  d.data=grid(d.data);
+  if(d.builder){ var b=d.builder; b.share=grid(b.share); b.market=vec(b.market,C); b.launch=vec(b.launch,R); b.cannib=vec(b.cannib,R); }
+  if(d.guess!=null && d.guess>=R) d.guess=null;
+  if(d.method==='vme'){ var pr=[]; for(i=0;i<C;i++) pr[i]=(d.probs&&d.probs[i]!=null)?d.probs[i]:Math.round(1000/C)/10; d.probs=pr; }
+  if(d.method==='ahp'){ var dr=[]; for(i=0;i<C;i++) dr[i]=(d.dirs&&d.dirs[i])||'max'; d.dirs=dr; d.mode='direct'; }
+  if(d.method==='vpl'&&!d.vpl) d.vpl={invest:0,invVar:10,rate:12,years:5,growth:0,pess:0,base:0,otim:0};
+  if(d.method==='ab'&&!d.ab) d.ab={base:5,mde:10,alpha:5,power:80,daily:1000,nA:0,cA:0,nB:0,cB:0};
+}
+/* payoff = mercado × participação × margem × horizonte − canibalização − custo de lançamento */
+function computeBuilder(d,f){
+  f=f||{}; var b=d.builder, out=[];
+  var fm=f.margin||1, fk=f.market||1, fs=f.share||1, fl=f.launch||1, fc=f.cannib||1;
+  for(var i=0;i<d.alts.length;i++){
+    out[i]=[];
+    for(var j=0;j<d.states.length;j++){
+      var vendas=b.market[j]*fk*(b.share[i][j]/100)*fs;
+      var receita=vendas*b.margin*fm*b.horizon;
+      var canib=vendas*(b.cannib[i]/100)*fc*b.marginOld*b.horizon;
+      out[i][j]=Math.round((receita-canib-b.launch[i]*fl)*10)/10;
+    }
+  }
+  return out;
+}
+function matrixOf(d){ ensureDims(d); return (d.mode==='builder'&&d.builder)?computeBuilder(d):d.data; }
+
+/* ================= MOTOR DTSI ================= */
+function dtsi(m,names,states,alpha){
+  var R=m.length, C=m[0].length;
+  var mx=m.map(function(r){return Math.max.apply(null,r);});
+  var mn=m.map(function(r){return Math.min.apply(null,r);});
+  var av=m.map(function(r){return r.reduce(function(a,b){return a+b;},0)/C;});
+  var rg=m.map(function(r,i){return mx[i]-mn[i];});
+  var hw=m.map(function(r,i){return alpha*mx[i]+(1-alpha)*mn[i];});
+  var cm=[]; for(var j=0;j<C;j++){ var x=-Infinity; for(var i=0;i<R;i++) x=Math.max(x,m[i][j]); cm.push(x); }
+  var rr=m.map(function(r){return Math.max.apply(null,r.map(function(v,j){return cm[j]-v;}));});
+  var mv=av.map(function(a,i){return a-rg[i];});
+  function im(a){return a.indexOf(Math.max.apply(null,a));}
+  function imn(a){return a.indexOf(Math.min.apply(null,a));}
+  var w=[im(mx),im(mn),im(av),im(mv),imn(rr),im(hw)];
+  var methods=[
+    {t:'Maximax',sub:'otimista',win:w[0],val:'máx = '+fmt(mx[w[0]]),
+     diag:'Aposta no melhor cenário possível. Indica <b>'+esc(names[w[0]])+'</b> por ter o maior teto de ganho. <b>Use quando</b> a empresa pode absorver perdas e busca crescimento. <b>Risco:</b> ignora o que acontece se der errado.'},
+    {t:'Maximin (Wald)',sub:'pessimista',win:w[1],val:'mín = '+fmt(mn[w[1]]),
+     diag:'Protege o pior caso. Indica <b>'+esc(names[w[1]])+'</b>: no cenário mais adverso ainda garante '+fmt(mn[w[1]])+'. <b>Use quando</b> o erro é caro ou irreversível. <b>Risco:</b> pode deixar ganho na mesa.'},
+    {t:'Laplace',sub:'cenários equiprováveis',win:w[2],val:'média = '+fmt(av[w[2]]),
+     diag:'Trata os cenários como igualmente prováveis e escolhe a maior média. Indica <b>'+esc(names[w[2]])+'</b>. <b>Use quando</b> não há razão para privilegiar um cenário. <b>Risco:</b> a média esconde os extremos.'},
+    {t:'Média–Variabilidade',sub:'avesso ao risco',win:w[3],val:'média '+fmt(av[w[3]])+' · amplitude '+fmt(rg[w[3]]),
+     diag:'Busca média alta com pouca oscilação (ranqueado por média − amplitude). Indica <b>'+esc(names[w[3]])+'</b>. <b>Use quando</b> previsibilidade vale tanto quanto retorno. <b>Risco:</b> pode preterir uma boa oportunidade por ela oscilar.'},
+    {t:'Savage',sub:'mínimo arrependimento',win:w[4],val:'arrependimento máx = '+fmt(rr[w[4]]),
+     diag:'Minimiza o quanto se deixa de ganhar frente à melhor escolha de cada cenário. Indica <b>'+esc(names[w[4]])+'</b>. <b>Use quando</b> a decisão será julgada em retrospecto. <b>Risco:</b> compara alternativas, não mede o valor absoluto.'},
+    {t:'Hurwicz',sub:'α = '+fa(alpha),win:w[5],val:'T = '+fmt(hw[w[5]]),
+     diag:'Pondera o melhor e o pior resultado pelo grau de otimismo α = '+fa(alpha)+'. Indica <b>'+esc(names[w[5]])+'</b>. <b>Use quando</b> quiser declarar o apetite a risco. <b>Dica:</b> mova o α e veja onde a recomendação muda.'}
+  ];
+  var tally=names.map(function(){return 0;}); w.forEach(function(k){tally[k]++;});
+  var order=names.map(function(_,i){return i;}).sort(function(a,b){return tally[b]-tally[a];});
+  var top=tally[order[0]], leaders=order.filter(function(i){return tally[i]===top;});
+  var dominated=[];
+  for(var a=0;a<R;a++) for(var b=0;b<R;b++){
+    if(a===b) continue;
+    var ge=true, gt=false;
+    for(var c=0;c<C;c++){ if(m[b][c]<m[a][c]) ge=false; if(m[b][c]>m[a][c]) gt=true; }
+    if(ge&&gt){ dominated.push({a:a,by:b}); break; }
+  }
+  return {methods:methods,tally:tally,order:order,leaders:leaders,top:top,dominated:dominated,
+          stats:{mx:mx,mn:mn,av:av,rg:rg,rr:rr,hw:hw}};
+}
+
+/* ================= MÉTODOS ================= */
+var ORDER=['dtsi','vme','ahp','vpl','ab'];
+var METHODS={
+  dtsi:{name:'Decisão sob Incerteza',ok:true,
+    ask:'Qual alternativa escolher quando conheço os cenários, mas não as probabilidades?',
+    brief:'Seis critérios leem a mesma matriz de resultados, do perfil mais otimista ao mais cauteloso.',
+    oque:'Organiza a decisão em uma matriz: nas linhas, as alternativas sob o seu controle; nas colunas, os cenários que você não controla; em cada célula, o resultado estimado. Seis critérios (Maximax, Maximin, Laplace, Média–Variabilidade, Savage e Hurwicz) leem essa mesma matriz, cada um com um perfil de decisor.',
+    quando:['Produto, mercado ou tecnologia novos, sem histórico para estimar probabilidades','Você consegue listar os cenários possíveis e estimar o resultado em cada um','A decisão é tomada uma única vez, sem chance de compensar na média'],
+    apoia:'Mostra qual alternativa cada perfil de decisor escolheria, quais são robustas (indicadas por vários critérios) e quais podem ser descartadas por serem dominadas. No modo por direcionadores, mostra também qual premissa de mercado muda a decisão.',
+    need:['Lista de alternativas','Cenários possíveis (estados da natureza)','Resultado estimado de cada alternativa em cada cenário'],
+    exemplo:'Lançar um produto em escala nacional, fazer um piloto regional ou não lançar, diante de adoção rápida, adoção gradual ou rejeição do mercado.',
+    limites:'Não aponta uma resposta única: o resultado depende do perfil de risco de quem decide. A análise é tão boa quanto as estimativas de resultado, e os critérios olham um único indicador, em geral financeiro.'},
+  vme:{name:'Valor Esperado e Árvore de Decisão',ok:true,
+    ask:'Qual alternativa tem o melhor resultado esperado, e quanto vale pagar por mais informação?',
+    brief:'Pondera cada resultado pela probabilidade do cenário e trata decisões em sequência.',
+    oque:'Pondera o resultado de cada alternativa pela probabilidade de cada cenário e soma: é o Valor Monetário Esperado (VME). A árvore de decisão estende o cálculo para decisões em sequência, como fazer um piloto e só depois decidir escalar. O Valor Esperado da Informação Perfeita (VEIP) dá o teto do que vale pagar por uma pesquisa ou um teste.',
+    quando:['Há histórico, pesquisa ou opinião de especialistas para estimar probabilidades','A decisão se repete, e a empresa pode raciocinar pela média de longo prazo','Existem decisões encadeadas: decidir, observar o resultado, decidir de novo'],
+    apoia:'Indica a alternativa de maior valor esperado, o caminho ótimo em decisões sequenciais e o valor máximo de uma informação adicional.',
+    need:['Matriz de resultados','Probabilidade de cada cenário'],
+    exemplo:'Contratar ou não uma pesquisa de mercado antes de decidir o lançamento de um produto.',
+    limites:'O valor esperado ignora a dispersão: uma alternativa pode ter o melhor VME e um pior caso inaceitável. As probabilidades são estimativas e precisam ser testadas.'},
+  ahp:{name:'AHP-Gaussiano',ok:true,
+    ask:'Qual alternativa é melhor quando há vários critérios em jogo?',
+    brief:'Ordena alternativas por vários critérios, com pesos extraídos dos próprios dados.',
+    oque:'Método multicritério que ordena alternativas avaliadas por vários critérios ao mesmo tempo. É uma variação do AHP proposta por Santos, Costa e Gomes (2021) em que os pesos dos critérios saem dos próprios dados: quanto mais as alternativas diferem em um critério (desvio padrão dividido pela média dos valores normalizados), maior o peso dele. Dispensa as comparações par a par do AHP tradicional.',
+    quando:['A escolha envolve critérios além do financeiro: prazo, risco, qualidade, capacidade','Há dados numéricos de cada alternativa em cada critério','Há critérios demais para comparar par a par, ou o grupo não chega a um acordo sobre os pesos'],
+    apoia:'Entrega o peso de cada critério, a pontuação final e o ranking das alternativas.',
+    need:['Lista de critérios','Desempenho de cada alternativa em cada critério','Sentido de cada critério (quanto maior ou quanto menor, melhor)'],
+    exemplo:'Escolher um fornecedor considerando preço, prazo de entrega, índice de defeitos e capacidade produtiva.',
+    limites:'O peso reflete a dispersão dos dados, não a importância estratégica do critério: um critério decisivo em que todas as alternativas são parecidas recebe peso baixo. Exige dados quantitativos.'},
+  vpl:{name:'VPL por Cenários e Monte Carlo',ok:true,
+    ask:'O investimento se paga ao longo do tempo, e qual é a chance de dar prejuízo?',
+    brief:'Traz os fluxos de caixa a valor presente e simula a variação das premissas.',
+    oque:'O Valor Presente Líquido (VPL) traz os fluxos de caixa futuros a valor de hoje e desconta o investimento. A análise por cenários recalcula o VPL em situações pessimista, base e otimista. A simulação de Monte Carlo sorteia milhares de combinações das premissas e mostra a distribuição do VPL.',
+    quando:['O resultado vem em fluxo de caixa ao longo de vários anos','Há um investimento inicial relevante','As premissas (preço, volume, custo) variam dentro de faixas que você consegue estimar'],
+    apoia:'Indica se o projeto cria valor, em quanto tempo se paga e a probabilidade de o VPL ficar negativo.',
+    need:['Fluxo de caixa ano a ano','Taxa de desconto','Faixa de variação das premissas'],
+    exemplo:'Abrir um centro de distribuição com investimento inicial e ganho de frete nos cinco anos seguintes.',
+    limites:'O resultado é sensível à taxa de desconto e às faixas escolhidas para as premissas. A simulação não corrige premissas mal estimadas.'},
+  ab:{name:'Teste A/B',ok:true,
+    ask:'A mudança que quero fazer funciona de fato melhor que a situação atual?',
+    brief:'Experimento controlado que separa efeito real de acaso antes de escalar.',
+    oque:'Experimento controlado: parte do público, escolhida ao acaso, recebe a versão atual (A) e parte recebe a nova (B). A diferença de resultado entre os grupos é testada estatisticamente para separar efeito real de acaso.',
+    quando:['É possível testar em pequena escala antes de decidir','Há volume suficiente de clientes, acessos ou pedidos','O resultado aparece rápido e pode ser medido: conversão, ticket médio, tempo'],
+    apoia:'Calcula o tamanho de amostra necessário antes do teste e, depois dele, se a diferença observada é estatisticamente significativa.',
+    need:['Taxa de conversão atual','Efeito mínimo que justificaria a mudança','Volume disponível para o teste'],
+    exemplo:'Testar um novo preço ou uma nova página de vendas em parte dos clientes antes de aplicar a todos.',
+    limites:'Exige volume e tempo. Encerrar o teste assim que o resultado parece favorável leva a conclusões falsas. Mede o efeito de curto prazo.'}
+};
+var INTRO={
+  dtsi:{intro:'Use este método quando a decisão precisa ser tomada sem histórico que permita estimar probabilidades. Você consegue descrever o que pode acontecer, mas não o quanto cada cenário é provável. O modelo não entrega uma resposta única: mostra o que cada perfil de decisor escolheria e deixa visível o risco assumido em cada escolha.',
+    carac:['Quantitativo, com um único indicador de resultado (lucro, VPL, economia)','Trabalha com cenários discretos e não usa probabilidades','Seis critérios de escolha, cada um ligado a um perfil de risco','Decisão tomada uma única vez, em um só estágio'],
+    decisoes:['Lançamento de produto ou entrada em novo mercado','Investimento em capacidade: construir, alugar ou terceirizar','Escolha de canal, tecnologia ou fornecedor sem histórico','Priorização de projetos de inovação']},
+  vme:{intro:'Use este método quando for possível atribuir probabilidades aos cenários, por histórico, pesquisa ou julgamento de especialistas. A decisão deixa de ser de incerteza e passa a ser de risco: cada alternativa ganha um valor esperado, e as decisões em sequência podem ser desenhadas como uma árvore.',
+    carac:['Quantitativo, com um indicador de resultado e uma probabilidade por cenário','Critério de escolha: maior valor esperado','Admite decisões em vários estágios (árvore de decisão)','Calcula quanto vale uma informação adicional (VEIP)'],
+    decisoes:['Contratar ou não uma pesquisa de mercado ou um piloto','Fazer, comprar ou terceirizar com demanda incerta','Participação em licitações e concorrências','Dimensionamento de estoque ou capacidade com demanda probabilística']},
+  ahp:{intro:'Use este método quando a escolha depende de vários critérios ao mesmo tempo e há dados numéricos de cada alternativa em cada um deles. Em vez de pedir que o decisor compare os critérios dois a dois, o modelo calcula os pesos a partir da dispersão dos próprios dados.',
+    carac:['Multicritério, com dados quantitativos','Pesos calculados pelos dados (fator gaussiano), sem comparação par a par','Aceita critérios de benefício (quanto maior, melhor) e de custo (quanto menor, melhor)','Resultado: ranking das alternativas'],
+    decisoes:['Seleção de fornecedores','Compra de equipamentos e tecnologia','Escolha de localização','Priorização de projetos ou de portfólio']},
+  vpl:{intro:'Use este método quando a decisão envolve um investimento cujo retorno vem em fluxo de caixa ao longo dos anos. O modelo responde se o projeto cria valor e, com a simulação, com que frequência ele deixaria de criar.',
+    carac:['Quantitativo e financeiro, com dimensão de tempo','Desconta os fluxos de caixa por uma taxa (custo de capital)','Cenários mostram poucos casos; Monte Carlo mostra a distribuição completa','Resultado: VPL, prazo de retorno e probabilidade de prejuízo'],
+    decisoes:['Expansão de fábrica ou de centro de distribuição','Aquisição de equipamentos e automação','Abertura de novas unidades de negócio','Comparação entre projetos que disputam o mesmo capital']},
+  ab:{intro:'Use este método quando for possível testar a mudança em pequena escala antes de aplicá-la a todos. Em vez de estimar o resultado, você o mede em um experimento e decide com base no efeito observado.',
+    carac:['Experimental: gera o próprio dado em vez de estimá-lo','Compara dois grupos formados ao acaso (controle e teste)','Usa teste de hipótese, com significância e poder definidos antes','Exige volume de observações e prazo de execução'],
+    decisoes:['Preço, oferta e promoção','Páginas, anúncios e mensagens de venda','Mudanças no processo de atendimento','Novas funcionalidades de produto digital']}
+};
+ORDER.forEach(function(k){ for(var f in INTRO[k]) METHODS[k][f]=INTRO[k][f]; });
+ORDER.forEach(function(k){ METHODS[k].ok=true; });
+METHODS.vme.oque='Pondera o resultado de cada alternativa pela probabilidade de cada cenário e soma: é o Valor Monetário Esperado (VME). A plataforma desenha a árvore de decisão de um estágio (decisão, cenários e resultados) e calcula o Valor Esperado da Informação Perfeita (VEIP), o teto do que vale pagar por uma pesquisa ou um teste. Decisões em sequência, com mais de um estágio, não são tratadas aqui.';
+METHODS.vme.apoia='Indica a alternativa de maior valor esperado, a dispersão de cada uma e o valor máximo de uma informação adicional.';
+METHODS.vpl.oque='O Valor Presente Líquido (VPL) traz os fluxos de caixa futuros a valor de hoje e desconta o investimento. A análise por cenários calcula o VPL nas situações pessimista, base e otimista. A simulação de Monte Carlo sorteia 10.000 combinações do fluxo anual e do investimento e mostra a distribuição do VPL.';
+METHODS.vpl.need=['Investimento inicial','Fluxo de caixa anual em três cenários: pessimista, base e otimista','Taxa de desconto e horizonte em anos'];
+METHODS.ab.need=['Taxa de conversão atual','Efeito mínimo que justificaria a mudança','Volume diário disponível para o teste','Depois do teste: visitantes e conversões de cada grupo'];
+function badgeOf(M){ return ''; }
+
+/* ================= TRIAGEM ================= */
+var QS=[
+  {k:'prob',t:'1. Você consegue estimar a probabilidade de cada cenário?',o:[['sim','Sim, com dados ou especialistas'],['nao','Não, só conheço os cenários']]},
+  {k:'crit',t:'2. A decisão depende de quantos critérios?',o:[['um','Um só (resultado financeiro)'],['varios','Vários (custo, prazo, risco, imagem...)']]},
+  {k:'test',t:'3. É possível testar em pequena escala antes de decidir?',o:[['sim','Sim'],['nao','Não']]},
+  {k:'flow',t:'4. O resultado acontece de uma vez ou ao longo dos anos?',o:[['vez','De uma vez / ciclo curto'],['anos','Em fluxo, ao longo dos anos']]}
+];
+function triageDone(t){ return !!(t&&t.prob&&t.crit&&t.test&&t.flow); }
+function recommend(t){
+  var r={primary:null,why:'',extra:[]};
+  if(t.crit==='varios'){
+    r.primary='ahp'; r.why='A decisão envolve vários critérios, e um método de resultado único deixaria parte deles de fora.';
+  }else if(t.prob==='nao'){
+    r.primary='dtsi'; r.why='Você conhece os cenários, mas não as probabilidades. É a situação clássica de incerteza: a escolha depende do perfil do decisor.';
+    if(t.flow==='anos') r.note='Como o resultado vem ao longo dos anos, use como resultado o valor presente estimado de cada alternativa em cada cenário.';
+  }else if(t.flow==='anos'){
+    r.primary='vpl'; r.why='Há probabilidades estimáveis e o resultado vem em fluxo de caixa ao longo do tempo.';
+  }else{
+    r.primary='vme'; r.why='Com probabilidades estimáveis, a decisão passa a ser de risco: dá para calcular o valor esperado de cada alternativa.';
+  }
+  if(t.test==='sim') r.extra.push('ab');
+  return r;
+}
+function recHTML(t){
+  if(!triageDone(t)) return '<div class="empty">Responda às quatro perguntas para ver o método recomendado.</div>';
+  var r=recommend(t), M=METHODS[r.primary];
+  var h='<div class="rec"><p class="tagline">Método recomendado</p><h3>'+M.name+'</h3>'+
+    '<p>'+r.why+'</p>'+(r.note?'<p style="margin-top:8px;">'+r.note+'</p>':'')+
+    '<p style="margin-top:12px;font-weight:700;">O que você precisa ter em mãos:</p><ul>'+M.need.map(function(n){return '<li>'+n+'</li>';}).join('')+'</ul>';
+  r.extra.forEach(function(k){
+    h+='<div class="sub"><p class="tagline">Complemento</p><p><b>'+METHODS[k].name+'</b><br>Como é possível testar antes, um experimento em pequena escala reduz a incerteza antes do investimento total.</p></div>';
+  });
+  h+='<div class="nav"><button class="btn b-pri" data-act="openMethod" data-id="'+r.primary+'">Abrir '+M.name+' →</button>'+
+    r.extra.map(function(k){return '<button class="btn b-out" data-act="openMethod" data-id="'+k+'">Abrir '+METHODS[k].name+' →</button>';}).join('')+'</div></div>';
+  return h;
+}
+function vTriage(){
+  var t=store.triage, h='<p class="tagline">Triagem</p><h1>Qual método se aplica à sua decisão?</h1>'+
+    '<p class="lede">Quatro perguntas sobre a decisão indicam o método mais adequado.</p><div class="card">';
+  QS.forEach(function(q){
+    h+='<div class="q"><p class="qt">'+q.t+'</p><div class="row">';
+    q.o.forEach(function(o){
+      h+='<button class="pill'+(t[q.k]===o[0]?' sel':'')+'" data-act="tri" data-q="'+q.k+'" data-v="'+o[0]+'" aria-pressed="'+(t[q.k]===o[0])+'">'+o[1]+'</button>';
+    });
+    h+='</div></div>';
+  });
+  return h+'</div><div id="recBox">'+recHTML(t)+'</div>';
+}
+
+/* ================= VISÕES ================= */
+function vHome(){
+  var tp=ui.start.pid!=='new'&&projById(ui.start.pid);
+  var h='<p class="tagline">Métodos</p><h1>Escolha o método para a sua decisão</h1>'+
+    '<p class="lede">Cada método responde a um tipo de pergunta. Abra um deles para entender quando usar e iniciar a análise.</p>';
+  if(tp) h+='<div class="note">Nova decisão no projeto <b>'+esc(tp.name||'sem nome')+'</b>: escolha o método.</div>';
+  h+='<div class="card"><div class="row"><div style="flex:1;min-width:220px;"><h3>Não sabe qual usar?</h3>'+
+    '<p class="hint" style="margin:0;">Responda a quatro perguntas e veja o método indicado para o seu caso.</p></div>'+
+    '<button class="btn b-navy" data-act="triage">Fazer a triagem</button></div></div><div class="grid">';
+  ORDER.forEach(function(k){
+    var M=METHODS[k];
+    h+='<div class="card mcard"><div>'+badgeOf(M)+'</div><h3 style="margin-top:10px;">'+M.name+'</h3>'+
+      '<p class="ask">'+M.ask+'</p><p class="hint" style="margin:0;">'+M.brief+'</p>'+
+      '<div class="row"><button class="btn '+(M.ok?'b-pri':'b-out')+'" data-act="openMethod" data-id="'+k+'">'+(M.ok?'Conhecer e usar →':'Conhecer o método →')+'</button></div></div>';
+  });
+  h+='</div><div class="row" style="margin:34px 0 14px;"><h2 style="margin:0;">Meus projetos</h2><span class="spacer"></span>'+
+    '<button class="btn b-out b-sm" data-act="import">Abrir projeto exportado (.json)</button>'+
+    '<button class="btn b-out b-sm" data-act="newProject">+ Novo projeto</button></div>';
+  if(!store.projects.length){
+    h+='<div class="empty">Nenhum projeto ainda. Abra um método para começar a primeira análise.</div>';
+  }else{
+    h+='<div class="grid">';
+    store.projects.forEach(function(p){
+      h+='<div class="card"><h3>'+esc(p.name||'Projeto sem nome')+'</h3>'+
+        '<p class="hint">'+esc(p.desc||'Sem descrição')+'</p>'+
+        '<p class="hint mono">'+p.decisions.length+' decisão(ões) · criado em '+esc(p.created)+'</p>'+
+        '<div class="row" style="margin-top:14px;"><button class="btn b-navy b-sm" data-act="openProject" data-id="'+p.id+'">Abrir</button>'+
+        '<span class="spacer"></span>'+dangerBtn('delProject',p.id,'Excluir')+'</div></div>';
+    });
+    h+='</div>';
+  }
+  return h;
+}
+function vMethod(){
+  var k=ui.mk, M=METHODS[k], d=dec();
+  function ul(a){ return '<ul>'+a.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul>'; }
+  var h=(d?'<div class="row" style="margin-bottom:14px;"><button class="btn b-out b-sm" data-act="openDecision" data-id="'+d.id+'">← Voltar à decisão</button></div>':'')+
+    '<p class="tagline">Método</p><h1>'+M.name+' '+badgeOf(M)+'</h1><p class="lede"><b>'+M.ask+'</b></p>'+
+    '<div class="card">'+
+      '<h2>Introdução</h2><p class="intro">'+M.intro+'</p>'+
+      '<div class="tri3">'+
+        '<div><h3>Quando usar</h3>'+ul(M.quando)+'</div>'+
+        '<div><h3>Características gerais do modelo</h3>'+ul(M.carac)+'</div>'+
+        '<div><h3>Decisões que normalmente apoia</h3>'+ul(M.decisoes)+'</div></div></div>'+
+    '<div class="card"><h2>Como funciona</h2><p>'+M.oque+'</p>'+
+      '<div class="sec"><h3>O que o método entrega</h3><p>'+M.apoia+'</p></div>'+
+      '<div class="sec"><h3>O que você precisa ter em mãos</h3>'+ul(M.need)+'</div>'+
+      '<div class="sec"><h3>Limites</h3><p>'+M.limites+'</p></div></div>';
+  var s=ui.start;
+  h+='<div class="card"><h2>Iniciar uma análise</h2>'+
+    '<div class="g3"><div><label class="fld" for="spid">Projeto</label><select class="txt" id="spid" data-k="spid">'+
+      '<option value="new"'+(s.pid==='new'?' selected':'')+'>Novo projeto</option>'+
+      store.projects.map(function(p){return '<option value="'+p.id+'"'+(s.pid===p.id?' selected':'')+'>'+esc(p.name||'Projeto sem nome')+'</option>';}).join('')+'</select></div>'+
+    (s.pid==='new'?'<div><label class="fld" for="spname">Nome do novo projeto</label><input class="txt" id="spname" data-k="spname" value="'+esc(s.pname)+'" placeholder="Ex.: Linha de bebidas 2027"></div>':'')+
+    '<div><label class="fld" for="stitle">Qual decisão você precisa tomar?</label><input class="txt" id="stitle" data-k="stitle" value="'+esc(s.title)+'" placeholder="Ex.: Lançar ou não o novo produto?"></div></div>'+
+    '<h3 style="margin-top:22px;">Como você quer começar?</h3><div class="grid" style="margin-top:10px;">'+
+    '<div class="opt"><h3>Responder às perguntas</h3><p>'+START[k].guided+'</p>'+
+      '<div class="row"><button class="btn b-pri" data-act="startGuided">Começar →</button></div></div>';
+  if(START[k].table){
+    h+='<div class="opt"><h3>Usar dados que já tenho</h3><p>Cole a tabela copiada do Excel ou do Google Sheets, ou escolha um arquivo .csv. '+START[k].table+'</p>'+
+      '<textarea class="txt paste" data-k="spaste" aria-label="Tabela de dados" placeholder="'+START[k].ph+'">'+esc(s.paste)+'</textarea>'+
+      (s.err?'<div class="note warn" style="margin-top:0;">'+esc(s.err)+'</div>':'')+
+      '<div class="row"><button class="btn b-pri" data-act="startImport">Importar →</button>'+
+      '<button class="btn b-out b-sm" data-act="pickCsv">Escolher arquivo .csv</button>'+
+      '<button class="btn b-out b-sm" data-act="tplCsv">Baixar modelo</button></div></div>';
+  }
+  h+='<div class="opt"><h3>Ver um exemplo pronto</h3><p>'+START[k].ex+'</p>'+
+      '<div class="row"><button class="btn b-navy" data-act="example">Abrir exemplo →</button></div></div></div></div>';
+  return h;
+}
+var START={
+  dtsi:{guided:'A plataforma pergunta as alternativas, os cenários e os resultados, um passo de cada vez.',
+    table:'Alternativas nas linhas, cenários nas colunas, com cabeçalho.',ph:'Alternativa;Cenário 1;Cenário 2&#10;Alternativa A;1200;-350&#10;Alternativa B;800;-50',
+    tpl:'Alternativa;Cenário otimista;Cenário base;Cenário pessimista\r\nAlternativa A;1200;400;-350\r\nAlternativa B;800;350;-50\r\nAlternativa C;500;300;150\r\n',
+    ex:'Lançamento de um novo produto, com resultados calculados a partir de tamanho de mercado, participação, canibalização e custo de lançamento.'},
+  vme:{guided:'A plataforma pergunta as alternativas, os cenários, os resultados e a probabilidade de cada cenário.',
+    table:'Alternativas nas linhas, cenários nas colunas, com cabeçalho. As probabilidades são informadas no passo seguinte.',ph:'Alternativa;Cenário 1;Cenário 2&#10;Alternativa A;1200;-350&#10;Alternativa B;800;-50',
+    tpl:'Alternativa;Cenário otimista;Cenário base;Cenário pessimista\r\nAlternativa A;1200;400;-350\r\nAlternativa B;800;350;-50\r\nAlternativa C;500;300;150\r\n',
+    ex:'Estratégia de lançamento de um produto com probabilidades estimadas para adoção rápida, gradual, rejeição e entrada de concorrente.'},
+  ahp:{guided:'A plataforma pergunta as alternativas, os critérios (e se o melhor é o maior ou o menor valor) e o desempenho de cada alternativa.',
+    table:'Alternativas nas linhas, critérios nas colunas, com cabeçalho. O sentido de cada critério é informado no passo seguinte.',ph:'Alternativa;Preço;Prazo;Capacidade&#10;Fornecedor A;42;12;80&#10;Fornecedor B;39;20;120',
+    tpl:'Alternativa;Preço (R$);Prazo (dias);Capacidade\r\nFornecedor A;42;12;80\r\nFornecedor B;39;20;120\r\nFornecedor C;45;8;60\r\n',
+    ex:'Seleção entre quatro fornecedores por preço, prazo de entrega, índice de defeitos e capacidade produtiva.'},
+  vpl:{guided:'A plataforma pergunta o investimento, a taxa de desconto, o horizonte e o fluxo de caixa anual em três cenários.',
+    ex:'Abertura de um centro de distribuição com investimento inicial e ganho anual de frete ao longo de oito anos.'},
+  ab:{guided:'A plataforma calcula o tamanho de amostra antes do teste e, com os resultados dos dois grupos, avalia se a diferença é significativa.',
+    ex:'Teste de uma nova página de vendas contra a atual, com 12 mil visitantes em cada grupo.'}
+};
+function dangerBtn(act,id,label){
+  var armed=ui.armed===act+id;
+  return '<button class="btn b-danger b-sm'+(armed?' armed':'')+'" data-act="'+act+'" data-id="'+id+'">'+(armed?'Confirmar exclusão':label)+'</button>';
+}
+function statusOf(d){ return d.step<FLOW[d.method].steps.length-1 ? ['Em estruturação','soon'] : ['Analisada','ok']; }
+function vProject(){
+  var p=proj();
+  var h='<p class="tagline">Projeto</p>'+
+    '<input class="txt title-in" data-k="pname" value="'+esc(p.name)+'" placeholder="Nome do projeto" aria-label="Nome do projeto">'+
+    '<label class="fld" for="pdesc">Contexto do projeto</label>'+
+    '<textarea class="txt" id="pdesc" data-k="pdesc" rows="2" placeholder="Empresa, produto, objetivo...">'+esc(p.desc)+'</textarea>'+
+    '<div class="row" style="margin:22px 0 14px;"><h2 style="margin:0;">Decisões</h2><span class="spacer"></span>'+
+      '<button class="btn b-out b-sm" data-act="export">Exportar projeto (.json)</button>'+
+      '<button class="btn b-pri" data-act="newDecision">+ Nova decisão</button></div>';
+  if(!p.decisions.length){
+    h+='<div class="empty">Nenhuma decisão registrada neste projeto. Use "+ Nova decisão" para escolher um método.</div>';
+  }else{
+    p.decisions.forEach(function(d){
+      var st=statusOf(d);
+      h+='<div class="card"><div class="row"><div style="flex:1;min-width:200px;"><h3>'+esc(d.title||'Decisão sem título')+'</h3>'+
+        '<span class="badge">'+esc(METHODS[d.method].name)+'</span> <span class="badge '+st[1]+'">'+st[0]+'</span></div>'+
+        '<button class="btn b-navy b-sm" data-act="openDecision" data-id="'+d.id+'">Abrir</button>'+
+        dangerBtn('delDecision',d.id,'Excluir')+'</div></div>';
+    });
+  }
+  return h;
+}
+
+/* ================= FLUXO POR MÉTODO ================= */
+var FLOW={
+  dtsi:{steps:['Alternativas e cenários','Resultados','Análise'],views:[sStructure,sPayoffs,sAnalysis]},
+  vme:{steps:['Alternativas e cenários','Resultados e probabilidades','Análise'],views:[sStructure,sPayoffs,sVme]},
+  ahp:{steps:['Alternativas e critérios','Desempenho','Análise'],views:[sStructure,sPayoffs,sAhp]},
+  vpl:{steps:['Premissas','Análise'],views:[sVplIn,sVplOut]},
+  ab:{steps:['Planejar o teste','Analisar o resultado'],views:[sAbPlan,sAbResult]}
+};
+var LAB={
+  dtsi:{altHint:'O que está sob o seu controle. De 2 a 6. Inclua opções intermediárias entre o "tudo" e o "nada".',
+    colQ:'Que cenários podem acontecer?',colHint:'O que está fora do seu controle: mercado, concorrência, regulação, clima. De 2 a 6.',col:'Cenário',
+    cellQ:'Quanto cada alternativa rende em cada cenário?',corner:'Alternativa \\ Cenário'},
+  ahp:{altHint:'As opções que você está comparando. De 2 a 6.',
+    colQ:'Quais critérios entram na decisão?',colHint:'Use critérios medidos em número: preço, prazo, capacidade, índice de defeitos. De 2 a 6. Indique se o melhor é o maior ou o menor valor.',col:'Critério',
+    cellQ:'Qual o desempenho de cada alternativa em cada critério?',corner:'Alternativa \\ Critério'}
+};
+function lab(d){ return LAB[d.method]||LAB.dtsi; }
+function canStep(d,n){ return n<FLOW[d.method].steps.length-1 || d.method==='ab' || d.guess!=null; }
+function vDecision(){
+  var d=dec(); ensureDims(d);
+  var F=FLOW[d.method];
+  var h='<div class="row"><p class="tagline" style="flex:1;">Decisão · '+esc(METHODS[d.method].name)+'</p>'+
+    '<button class="btn b-out b-sm" data-act="aboutMethod">Sobre o método</button></div>'+
+    '<input class="txt title-in" style="margin-top:8px;" data-k="dtitle" value="'+esc(d.title)+'" placeholder="Ex.: Lançar ou não o novo produto?" aria-label="Título da decisão">'+
+    '<div class="stepper">';
+  F.steps.forEach(function(st,i){
+    h+='<button class="sdot'+(i===d.step?' on':(i<d.step?' done':''))+'" data-act="step" data-n="'+i+'"'+(canStep(d,i)?'':' disabled')+'>'+(i+1)+' · '+st+'</button>';
+  });
+  h+='</div><div id="stepBody">'+F.views[d.step](d)+'</div>';
+  return h;
+}
+function guessCard(d,labels,question){
+  return '<div class="card"><h2>'+question+'</h2>'+
+    '<p class="hint">Registre a sua escolha agora. Ela será comparada com o resultado da análise.</p><div class="row" style="margin-top:12px;">'+
+    labels.map(function(a,i){return '<button class="pill'+(d.guess===i?' sel':'')+'" data-act="guess" data-i="'+i+'" aria-pressed="'+(d.guess===i)+'">'+esc(a)+'</button>';}).join('')+
+    '</div></div>';
+}
+function navEnd(d){
+  var last=FLOW[d.method].steps.length-1;
+  return '<div class="nav"><button class="btn b-out" data-act="step" data-n="'+(last-1)+'">← Voltar</button><span class="spacer"></span>'+
+    '<button class="btn b-pri" data-act="pdf">Gerar relatório PDF</button></div>'+
+    '<p class="hint" style="text-align:right;">Na janela de impressão, escolha "Salvar como PDF".</p>';
+}
+
+/* ---- passo 1: alternativas e cenários (ou critérios) ---- */
+function sStructure(d){
+  var L=lab(d), cols;
+  function chips(arr,k){ return arr.map(function(v,i){return '<input data-k="'+k+'" data-i="'+i+'" value="'+esc(v)+'" aria-label="Nome '+(i+1)+'">';}).join(''); }
+  if(d.method==='ahp'){
+    cols=d.states.map(function(v,i){
+      return '<div class="crit"><input data-k="st" data-i="'+i+'" value="'+esc(v)+'" aria-label="Critério '+(i+1)+'">'+
+        '<select data-k="dir" data-i="'+i+'" aria-label="Sentido do critério '+(i+1)+'">'+
+        '<option value="max"'+(d.dirs[i]==='max'?' selected':'')+'>Quanto maior, melhor</option>'+
+        '<option value="min"'+(d.dirs[i]==='min'?' selected':'')+'>Quanto menor, melhor</option></select></div>';
+    }).join('');
+  }else cols='<div class="chips">'+chips(d.states,'st')+'</div>';
+  return '<div class="card"><h2>Quais são as suas alternativas?</h2><p class="hint">'+L.altHint+'</p>'+
+    '<div class="chips">'+chips(d.alts,'alt')+'</div>'+
+    '<div class="row"><button class="btn b-out b-sm" data-act="addAlt">+ Alternativa</button><button class="btn b-out b-sm" data-act="remAlt">− Remover última</button></div></div>'+
+    '<div class="card"><h2>'+L.colQ+'</h2><p class="hint" style="margin-bottom:10px;">'+L.colHint+'</p>'+cols+
+    '<div class="row"><button class="btn b-out b-sm" data-act="addSt">+ '+L.col+'</button><button class="btn b-out b-sm" data-act="remSt">− Remover último</button></div></div>'+
+    '<div class="nav"><span class="spacer"></span><button class="btn b-pri" data-act="step" data-n="1">Próximo →</button></div>';
+}
+
+/* ---- passo 2: resultados ---- */
+function probSumHTML(d){
+  var t=d.probs.reduce(function(a,b){return a+Math.max(0,num(b));},0);
+  return 'Soma: <b>'+fmt(t)+'%</b>'+(Math.abs(t-100)>0.05?' · precisa somar 100%; enquanto não somar, a análise ajusta as probabilidades proporcionalmente':'');
+}
+function sPayoffs(d){
+  var L=lab(d), isA=d.method==='ahp';
+  var h=(d.importNote?'<div class="note warn">'+esc(d.importNote)+'</div>':'')+'<div class="card"><h2>'+L.cellQ+'</h2>';
+  if(!isA) h+='<div class="row" style="margin:12px 0 6px;">'+
+    '<button class="pill'+(d.mode==='direct'?' sel':'')+'" data-act="mode" data-v="direct">Digitar os resultados</button>'+
+    '<button class="pill'+(d.mode==='builder'?' sel':'')+'" data-act="mode" data-v="builder">Calcular por direcionadores</button></div>';
+  if(d.mode==='direct'){
+    h+='<p class="hint">'+(isA?'Informe o valor de cada alternativa em cada critério, na unidade do critério. Todos os valores devem ser maiores que zero.':'Informe o resultado estimado (lucro, VPL, economia). Use valores negativos para prejuízo.')+' Os nomes também podem ser editados aqui.</p>'+
+      '<div class="scroll" style="margin-top:12px;"><table class="mx"><tr><th></th>'+
+      d.states.map(function(s,j){return '<th><input class="nm" data-k="st" data-i="'+j+'" value="'+esc(s)+'" aria-label="'+L.col+' '+(j+1)+'"></th>';}).join('')+'</tr>';
+    if(isA) h+='<tr><td></td>'+d.dirs.map(function(x){return '<td class="dirl">'+(x==='min'?'menor é melhor':'maior é melhor')+'</td>';}).join('')+'</tr>';
+    d.alts.forEach(function(a,i){
+      h+='<tr><td class="lab"><input class="nm rn" data-k="alt" data-i="'+i+'" value="'+esc(a)+'" aria-label="Alternativa '+(i+1)+'"></td>'+
+        d.states.map(function(s,j){return '<td><input type="number" step="any" data-k="cell" data-i="'+i+'" data-j="'+j+'" value="'+d.data[i][j]+'" aria-label="'+esc(a)+' em '+esc(s)+'"></td>';}).join('')+'</tr>';
+    });
+    h+='</table></div>';
+  }else{
+    var b=d.builder;
+    h+='<p class="hint">Informe as premissas de mercado e a plataforma calcula cada resultado. Valores monetários em R$ mil; mercado em mil unidades por ano.</p>'+
+      '<div class="g3" style="margin-top:8px;">'+
+      '<div><label class="fld" for="bm">Margem unitária do novo produto (R$)</label><input class="txt" id="bm" type="number" step="any" data-k="b" data-f="margin" value="'+b.margin+'"></div>'+
+      '<div><label class="fld" for="bo">Margem unitária do produto atual (R$)</label><input class="txt" id="bo" type="number" step="any" data-k="b" data-f="marginOld" value="'+b.marginOld+'"></div>'+
+      '<div><label class="fld" for="bh">Horizonte (anos)</label><input class="txt" id="bh" type="number" step="any" data-k="b" data-f="horizon" value="'+b.horizon+'"></div></div>'+
+      '<div class="scroll" style="margin-top:18px;"><table class="mx"><tr><th></th>'+
+      d.states.map(function(s){return '<th>'+esc(s)+'</th>';}).join('')+'<th>Custo de lançamento<br>(R$ mil)</th><th>Canibalização<br>(% das vendas)</th></tr>'+
+      '<tr class="mk"><td class="lab">Tamanho do mercado (mil un./ano)</td>'+
+      d.states.map(function(s,j){return '<td><input type="number" step="any" data-k="bmk" data-j="'+j+'" value="'+b.market[j]+'" aria-label="Mercado em '+esc(s)+'"></td>';}).join('')+'<td></td><td></td></tr>';
+    d.alts.forEach(function(a,i){
+      h+='<tr><td class="lab">'+esc(a)+' · participação (%)</td>'+
+        d.states.map(function(s,j){return '<td><input type="number" step="any" data-k="bsh" data-i="'+i+'" data-j="'+j+'" value="'+b.share[i][j]+'" aria-label="Participação de '+esc(a)+' em '+esc(s)+'"></td>';}).join('')+
+        '<td><input type="number" step="any" data-k="bl" data-i="'+i+'" value="'+b.launch[i]+'" aria-label="Custo de lançamento de '+esc(a)+'"></td>'+
+        '<td><input type="number" step="any" data-k="bc" data-i="'+i+'" value="'+b.cannib[i]+'" aria-label="Canibalização de '+esc(a)+'"></td></tr>';
+    });
+    h+='</table></div>'+
+      '<div class="formula">resultado = mercado × participação × margem × horizonte − canibalização − custo de lançamento</div>'+
+      '<h3>Matriz calculada (R$ mil)</h3><div class="scroll" id="bPreview">'+matrixTable(d,matrixOf(d))+'</div>'+
+      '<p class="hint">A canibalização é a parte das vendas novas que sai do portfólio atual, valorada pela margem do produto atual. Efeitos fora da fórmula (por exemplo, perder mercado por não lançar) podem ser incluídos convertendo a matriz em valores editáveis.</p>'+
+      '<div class="row" style="margin-top:10px;"><button class="btn b-out b-sm" data-act="toDirect">Converter em matriz editável</button></div>';
+  }
+  h+='</div>';
+  if(d.method==='vme'){
+    h+='<div class="card"><h2>Qual a probabilidade de cada cenário?</h2><p class="hint">Em porcentagem. Use histórico, pesquisa ou a estimativa de especialistas.</p>'+
+      '<div class="g3" style="margin-top:6px;">'+d.states.map(function(s,j){
+        return '<div><label class="fld" for="pr'+j+'">'+esc(s)+' (%)</label><input class="txt" id="pr'+j+'" type="number" step="any" min="0" data-k="prob" data-i="'+j+'" value="'+d.probs[j]+'"></div>';
+      }).join('')+'</div><p class="hint" id="probSum" style="margin-top:12px;">'+probSumHTML(d)+'</p></div>';
+  }
+  h+=guessCard(d,d.alts,'Antes de ver a análise: qual você escolheria?')+
+    '<div class="nav"><button class="btn b-out" data-act="step" data-n="0">← Voltar</button><span class="spacer"></span>'+
+    '<button class="btn b-pri" id="toAnalysis" data-act="step" data-n="2"'+(d.guess==null?' disabled':'')+'>Ver análise →</button></div>';
+  return h;
+}
+function matrixTable(d,m,winRow){
+  var h='<table class="dt"><thead><tr><th>'+lab(d).corner+'</th>'+d.states.map(function(s){return '<th>'+esc(s)+'</th>';}).join('')+'</tr></thead><tbody>';
+  d.alts.forEach(function(a,i){
+    h+='<tr'+(winRow===i?' class="win"':'')+'><td>'+esc(a)+'</td>'+m[i].map(function(v){return '<td'+(v<0?' class="neg"':'')+'>'+fmt(v)+'</td>';}).join('')+'</tr>';
+  });
+  return h+'</tbody></table>';
+}
+
+/* ---- passo 4: análise ---- */
+function sAnalysis(d){
+  return '<div class="card"><h2>Matriz de decisão</h2><div class="scroll" style="margin-top:10px;">'+matrixTable(d,matrixOf(d))+'</div></div>'+
+    '<div class="card"><h2>Os seis critérios</h2>'+
+    '<div class="alpha"><label for="alpha"><b>Grau de otimismo (α de Hurwicz)</b></label>'+
+    '<input type="range" id="alpha" min="0" max="1" step="0.05" value="'+d.alpha+'" data-k="alpha"><span class="v" id="alphaV">'+fa(d.alpha)+'</span></div>'+
+    '<div id="anBody">'+analysisBody(d)+'</div></div>'+
+    '<div class="nav"><button class="btn b-out" data-act="step" data-n="1">← Voltar</button><span class="spacer"></span>'+
+    '<button class="btn b-pri" data-act="pdf">Gerar relatório PDF</button></div>'+
+    '<p class="hint" style="text-align:right;">Na janela de impressão, escolha "Salvar como PDF".</p>';
+}
+function verdictText(d,r){
+  var n=d.alts, t;
+  if(r.leaders.length===1) t='<b>'+esc(n[r.leaders[0]])+'</b> foi a alternativa mais robusta, indicada por <b>'+r.top+' de 6</b> critérios. Quanto mais perfis diferentes apontam a mesma opção, menos a escolha depende de como o futuro se comporta.';
+  else t='Houve <b>empate</b> entre '+listPt(r.leaders.map(function(i){return esc(n[i]);}))+' ('+r.top+' de 6 cada). Os números não decidem sozinhos: a escolha depende de quanto a empresa aceita perder no pior cenário.';
+  return t;
+}
+function guessText(d,r){
+  if(d.guess==null) return '';
+  var c=r.tally[d.guess];
+  return '<div class="note"><b>Sua escolha inicial:</b> '+esc(d.alts[d.guess])+', indicada por '+c+' de 6 critérios'+
+    (c===0?'. Nenhum perfil de decisor chega a ela com estes números: vale rever a escolha ou as estimativas.':
+     (r.leaders.indexOf(d.guess)>=0?'. Ela está entre as mais indicadas.':'. Os critérios que a apontam mostram com qual perfil de decisor a sua intuição se alinha.'))+'</div>';
+}
+function analysisBody(d){
+  var m=matrixOf(d), r=dtsi(m,d.alts,d.states,d.alpha);
+  var h='<div class="scroll"><table class="dt"><thead><tr><th>Critério</th><th>Perfil</th><th>Alternativa indicada</th><th>Valor de decisão</th></tr></thead><tbody>'+
+    r.methods.map(function(x){return '<tr><td>'+x.t+'</td><td>'+x.sub+'</td><td><b>'+esc(d.alts[x.win])+'</b></td><td>'+x.val+'</td></tr>';}).join('')+'</tbody></table></div>'+
+    '<h3 style="margin-top:22px;">Placar: quantos critérios indicam cada alternativa</h3>'+
+    r.order.map(function(i){return '<div class="bar-row"><div class="bar-name">'+esc(d.alts[i])+'</div><div class="bar-track"><div class="bar-fill'+(r.tally[i]===r.top?' lead':'')+'" style="width:'+(r.tally[i]/6*100)+'%"></div></div><div class="bar-n">'+r.tally[i]+'/6</div></div>';}).join('')+
+    '<div class="note"><b>Síntese.</b> '+verdictText(d,r)+'</div>'+guessText(d,r);
+  r.dominated.forEach(function(x){
+    h+='<div class="note warn"><b>Alternativa dominada:</b> '+esc(d.alts[x.a])+' rende menos ou igual a '+esc(d.alts[x.by])+' em todos os cenários. Pode ser descartada antes de aplicar qualquer critério.</div>';
+  });
+  h+='<h3 style="margin-top:22px;">O que cada critério significa</h3>'+
+    r.methods.map(function(x){return '<details class="dg"><summary>'+x.t+' <span>→ '+esc(d.alts[x.win])+'</span></summary><div>'+x.diag+'</div></details>';}).join('');
+  if(d.mode==='builder'&&d.builder) h+=sensHTML(d,r);
+  return h;
+}
+var SENS=[['Margem do novo produto','margin'],['Tamanho do mercado','market'],['Participação de mercado','share'],['Custo de lançamento','launch'],['Canibalização','cannib']];
+function sensRows(d,r){
+  var base=listPt(r.leaders.map(function(i){return d.alts[i];}));
+  return SENS.map(function(s){
+    function lead(f){ var o={}; o[s[1]]=f; var x=dtsi(computeBuilder(d,o),d.alts,d.states,d.alpha); return listPt(x.leaders.map(function(i){return d.alts[i];})); }
+    var lo=lead(0.7), hi=lead(1.3);
+    return {name:s[0],lo:lo,hi:hi,base:base,cl:lo!==base,ch:hi!==base};
+  });
+}
+function sensHTML(d,r){
+  var rows=sensRows(d,r);
+  return '<h3 style="margin-top:22px;">Sensibilidade: qual premissa muda a decisão?</h3>'+
+    '<p class="hint">Cada premissa é variada em ±30%, mantendo as demais. A tabela mostra a alternativa líder do placar em cada caso; células destacadas indicam mudança em relação à situação atual ('+esc(rows[0].base)+').</p>'+
+    '<div class="scroll" style="margin-top:10px;"><table class="dt"><thead><tr><th>Premissa</th><th>−30%</th><th>+30%</th></tr></thead><tbody>'+
+    rows.map(function(x){return '<tr><td>'+x.name+'</td><td'+(x.cl?' class="chg"':'')+'>'+esc(x.lo)+'</td><td'+(x.ch?' class="chg"':'')+'>'+esc(x.hi)+'</td></tr>';}).join('')+
+    '</tbody></table></div>';
+}
+
+/* ================= VALOR ESPERADO ================= */
+function vmeCalc(d){
+  var m=matrixOf(d), C=d.states.length;
+  var raw=d.probs.map(function(x){return Math.max(0,num(x));}), sum=raw.reduce(function(a,b){return a+b;},0);
+  var p=raw.map(function(x){return sum>0?x/sum:1/C;});
+  var ev=m.map(function(r){return r.reduce(function(a,v,j){return a+v*p[j];},0);});
+  var sd=m.map(function(r,i){return Math.sqrt(r.reduce(function(a,v,j){return a+p[j]*(v-ev[i])*(v-ev[i]);},0));});
+  var best=ev.indexOf(Math.max.apply(null,ev));
+  var cm=d.states.map(function(_,j){return Math.max.apply(null,m.map(function(r){return r[j];}));});
+  var evwpi=cm.reduce(function(a,v,j){return a+v*p[j];},0);
+  return {m:m,p:p,sum:sum,ev:ev,sd:sd,best:best,evwpi:evwpi,evpi:evwpi-ev[best],
+    mn:m.map(function(r){return Math.min.apply(null,r);}),mx:m.map(function(r){return Math.max.apply(null,r);})};
+}
+function vmeBody(d){
+  var c=vmeCalc(d), n=d.alts, h='';
+  if(Math.abs(c.sum-100)>0.05) h+='<div class="note warn"><b>As probabilidades somam '+fmt(c.sum)+'%.</b> Foram ajustadas proporcionalmente para somar 100%. Corrija-as no passo anterior.</div>';
+  h+='<div class="scroll"><table class="dt"><thead><tr><th>Alternativa</th><th>Valor esperado (VME)</th><th>Desvio padrão</th><th>Pior resultado</th><th>Melhor resultado</th></tr></thead><tbody>'+
+    n.map(function(a,i){return '<tr'+(i===c.best?' class="win"':'')+'><td>'+esc(a)+'</td><td><b>'+fmt(c.ev[i])+'</b></td><td>'+fmt(c.sd[i])+'</td><td'+(c.mn[i]<0?' class="neg"':'')+'>'+fmt(c.mn[i])+'</td><td>'+fmt(c.mx[i])+'</td></tr>';}).join('')+
+    '</tbody></table></div>'+
+    '<div class="note"><b>Síntese.</b> <b>'+esc(n[c.best])+'</b> tem o maior valor esperado ('+fmt(c.ev[c.best])+').'+
+    (c.mn[c.best]<0?' No pior cenário, porém, a perda é de '+fmt(-c.mn[c.best])+': o valor esperado é uma média e só se realiza em decisões repetidas.':'')+'</div>'+
+    '<div class="note"><b>Valor da informação.</b> Sabendo de antemão qual cenário vai ocorrer, o resultado esperado seria '+fmt(c.evwpi)+'; hoje é '+fmt(c.ev[c.best])+'. A diferença, <b>'+fmt(c.evpi)+'</b>, é o Valor Esperado da Informação Perfeita: o máximo que vale pagar por uma pesquisa ou um piloto. Como nenhuma informação é perfeita, o valor real é menor que isso.</div>';
+  if(d.guess!=null){
+    var rank=c.ev.filter(function(v){return v>c.ev[d.guess];}).length+1;
+    h+='<div class="note"><b>Sua escolha inicial:</b> '+esc(n[d.guess])+', com valor esperado de '+fmt(c.ev[d.guess])+' ('+rank+'º lugar entre '+n.length+').</div>';
+  }
+  h+='<h3 style="margin-top:22px;">Árvore de decisão</h3><div class="tree">'+
+    n.map(function(a,i){
+      return '<div class="tbranch'+(i===c.best?' best':'')+'"><div class="talt">'+esc(a)+'<span>VME = '+fmt(c.ev[i])+'</span></div><div>'+
+        d.states.map(function(st,j){return '<div class="tleaf"><span>'+esc(st)+' ('+fmt(c.p[j]*100)+'%)</span><b>'+fmt(c.m[i][j])+'</b></div>';}).join('')+'</div></div>';
+    }).join('')+'</div>';
+  return h;
+}
+function sVme(d){
+  return '<div class="card"><h2>Matriz de decisão</h2><div class="scroll" style="margin-top:10px;">'+matrixTable(d,matrixOf(d))+'</div></div>'+
+    '<div class="card"><h2>Valor esperado de cada alternativa</h2><div style="margin-top:10px;">'+vmeBody(d)+'</div></div>'+navEnd(d);
+}
+
+/* ================= AHP-GAUSSIANO ================= */
+function ahpCalc(d){
+  var m=d.data, R=d.alts.length, C=d.states.length, i, j;
+  for(i=0;i<R;i++) for(j=0;j<C;j++) if(!(m[i][j]>0)) return {err:'Todos os valores precisam ser maiores que zero. Revise '+d.alts[i]+' em '+d.states[j]+'.'};
+  var norm=m.map(function(r){return r.slice();}), sd=[], fac=[];
+  for(j=0;j<C;j++){
+    var col=m.map(function(r){return d.dirs[j]==='min'?1/r[j]:r[j];}), tot=col.reduce(function(a,b){return a+b;},0);
+    var mean=1/R, v=0;
+    for(i=0;i<R;i++){ norm[i][j]=col[i]/tot; v+=(norm[i][j]-mean)*(norm[i][j]-mean); }
+    sd[j]=Math.sqrt(v/(R-1)); fac[j]=sd[j]/mean;
+  }
+  var ft=fac.reduce(function(a,b){return a+b;},0);
+  if(!(ft>0)) return {err:'As alternativas têm o mesmo desempenho em todos os critérios: não há como diferenciá-las.'};
+  var w=fac.map(function(x){return x/ft;});
+  var score=norm.map(function(r){return r.reduce(function(a,x,k){return a+x*w[k];},0);});
+  var order=d.alts.map(function(_,k){return k;}).sort(function(a,b){return score[b]-score[a];});
+  return {norm:norm,sd:sd,fac:fac,w:w,score:score,order:order};
+}
+function f3(x){ return x.toLocaleString('pt-BR',{minimumFractionDigits:3,maximumFractionDigits:3}); }
+function ahpBody(d){
+  var c=ahpCalc(d);
+  if(c.err) return '<div class="note warn"><b>Não foi possível calcular.</b> '+esc(c.err)+'</div>';
+  var top=c.order[0], wmax=c.w.indexOf(Math.max.apply(null,c.w)), smax=c.score[top];
+  var h='<h3>Peso de cada critério</h3><div class="scroll"><table class="dt"><thead><tr><th>Critério</th><th>Sentido</th><th>Desvio padrão</th><th>Fator gaussiano</th><th>Peso</th></tr></thead><tbody>'+
+    d.states.map(function(s,j){return '<tr'+(j===wmax?' class="win"':'')+'><td>'+esc(s)+'</td><td>'+(d.dirs[j]==='min'?'menor é melhor':'maior é melhor')+'</td><td>'+f3(c.sd[j])+'</td><td>'+f3(c.fac[j])+'</td><td><b>'+fmt(c.w[j]*100)+'%</b></td></tr>';}).join('')+
+    '</tbody></table></div>'+
+    '<h3 style="margin-top:22px;">Ranking das alternativas</h3>'+
+    c.order.map(function(i,pos){return '<div class="bar-row"><div class="bar-name">'+(pos+1)+'º · '+esc(d.alts[i])+'</div><div class="bar-track"><div class="bar-fill'+(pos===0?' lead':'')+'" style="width:'+(c.score[i]/smax*100)+'%"></div></div><div class="bar-n">'+fmt(c.score[i]*100)+'%</div></div>';}).join('')+
+    '<div class="note"><b>Síntese.</b> <b>'+esc(d.alts[top])+'</b> ficou em primeiro lugar, com '+fmt(c.score[top]*100)+'% da pontuação. O critério de maior peso foi <b>'+esc(d.states[wmax])+'</b> ('+fmt(c.w[wmax]*100)+'%), porque é nele que as alternativas mais diferem entre si.</div>'+
+    '<div class="note warn"><b>Leia os pesos com cuidado.</b> Eles medem a dispersão dos dados, não a importância estratégica. Se um critério decisivo para a empresa recebeu peso baixo, é porque as alternativas são parecidas nele.</div>';
+  if(d.guess!=null) h+='<div class="note"><b>Sua escolha inicial:</b> '+esc(d.alts[d.guess])+', que ficou em '+(c.order.indexOf(d.guess)+1)+'º lugar entre '+d.alts.length+'.</div>';
+  h+='<h3 style="margin-top:22px;">Matriz normalizada</h3><p class="hint">Cada coluna soma 1. Nos critérios em que menor é melhor, usa-se o inverso do valor.</p>'+
+    '<div class="scroll" style="margin-top:8px;"><table class="dt"><thead><tr><th>Alternativa</th>'+d.states.map(function(s){return '<th>'+esc(s)+'</th>';}).join('')+'<th>Pontuação</th></tr></thead><tbody>'+
+    d.alts.map(function(a,i){return '<tr><td>'+esc(a)+'</td>'+c.norm[i].map(function(x){return '<td>'+f3(x)+'</td>';}).join('')+'<td><b>'+f3(c.score[i])+'</b></td></tr>';}).join('')+'</tbody></table></div>';
+  return h;
+}
+function sAhp(d){
+  return '<div class="card"><h2>Desempenho informado</h2><div class="scroll" style="margin-top:10px;">'+matrixTable(d,d.data)+'</div></div>'+
+    '<div class="card"><h2>Resultado do AHP-Gaussiano</h2><div style="margin-top:10px;">'+ahpBody(d)+'</div></div>'+navEnd(d);
+}
+
+/* ================= VPL E MONTE CARLO ================= */
+function vplK(v){ var k=0, r=v.rate/100, g=v.growth/100; for(var t=1;t<=Math.round(v.years);t++) k+=Math.pow(1+g,t-1)/Math.pow(1+r,t); return k; }
+function vplNpv(v,flow,rate){ var s=-v.invest, g=v.growth/100; for(var t=1;t<=Math.round(v.years);t++) s+=flow*Math.pow(1+g,t-1)/Math.pow(1+rate,t); return s; }
+function vplIrr(v,flow){
+  var lo=-0.9, hi=5, flo=vplNpv(v,flow,lo), fhi=vplNpv(v,flow,hi);
+  if(!(flo>0&&fhi<0)) return null;
+  for(var i=0;i<80;i++){ var mid=(lo+hi)/2; if(vplNpv(v,flow,mid)>0) lo=mid; else hi=mid; }
+  return (lo+hi)/2;
+}
+function vplPayback(v,flow){
+  var acc=0, r=v.rate/100, g=v.growth/100;
+  for(var t=1;t<=Math.round(v.years);t++){ var f=flow*Math.pow(1+g,t-1)/Math.pow(1+r,t); if(acc+f>=v.invest) return t-1+(v.invest-acc)/f; acc+=f; }
+  return null;
+}
+function rng(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; var t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function vplSim(v){
+  var a=v.pess, c=v.base, b=v.otim, K=vplK(v), N=10000, R=rng(20261205), out=[], neg=0, sum=0;
+  for(var i=0;i<N;i++){
+    var u=R(), f;
+    if(b===a) f=a; else if(u<(c-a)/(b-a)) f=a+Math.sqrt(u*(b-a)*(c-a)); else f=b-Math.sqrt((1-u)*(b-a)*(b-c));
+    var inv=v.invest*(1+(2*R()-1)*v.invVar/100), x=-inv+f*K;
+    out.push(x); sum+=x; if(x<0) neg++;
+  }
+  out.sort(function(x,y){return x-y;});
+  function q(p){ return out[Math.floor(p*(N-1))]; }
+  return {N:N,mean:sum/N,p5:q(0.05),p50:q(0.5),p95:q(0.95),min:out[0],max:out[N-1],pneg:neg/N,out:out};
+}
+function vplCheck(v){
+  if(!(v.invest>0)) return 'Informe um investimento inicial maior que zero.';
+  if(!(v.years>=1&&v.years<=40)) return 'O horizonte deve ficar entre 1 e 40 anos.';
+  if(!(v.rate>-100)) return 'Informe a taxa de desconto.';
+  if(!(v.pess<=v.base&&v.base<=v.otim)) return 'Os fluxos precisam estar em ordem: pessimista ≤ base ≤ otimista.';
+  return '';
+}
+function vplPremHTML(d){
+  var v=d.vpl;
+  return '<h2>Premissas</h2><table class="dt"><thead><tr><th>Premissa</th><th>Valor</th></tr></thead><tbody>'+
+    [['Investimento inicial',fmt(v.invest)],['Variação possível do investimento','± '+fmt(v.invVar)+'%'],['Taxa de desconto',fmt(v.rate)+'% ao ano'],['Horizonte',fmt(v.years)+' anos'],['Crescimento anual do fluxo',fmt(v.growth)+'%'],
+     ['Fluxo anual pessimista',fmt(v.pess)],['Fluxo anual base',fmt(v.base)],['Fluxo anual otimista',fmt(v.otim)]].map(function(x){return '<tr><td>'+x[0]+'</td><td>'+x[1]+'</td></tr>';}).join('')+'</tbody></table>';
+}
+function vplBody(d){
+  var v=d.vpl, err=vplCheck(v);
+  if(err) return '<div class="note warn"><b>Revise as premissas.</b> '+err+'</div>';
+  var sc=[['Pessimista',v.pess],['Base',v.base],['Otimista',v.otim]], nb=vplNpv(v,v.base,v.rate/100), irr=vplIrr(v,v.base), pb=vplPayback(v,v.base), m=vplSim(v);
+  var h='<h3>VPL por cenário</h3><div class="scroll"><table class="dt"><thead><tr><th>Cenário</th><th>Fluxo anual</th><th>VPL</th></tr></thead><tbody>'+
+    sc.map(function(x){ var n=vplNpv(v,x[1],v.rate/100); return '<tr'+(x[0]==='Base'?' class="win"':'')+'><td>'+x[0]+'</td><td>'+fmt(x[1])+'</td><td'+(n<0?' class="neg"':'')+'><b>'+fmt(n)+'</b></td></tr>'; }).join('')+'</tbody></table></div>'+
+    '<div class="kpis"><div class="kpi"><b>'+(irr==null?'n/d':fmt(irr*100)+'%')+'</b><span>TIR do cenário base (ao ano)</span></div>'+
+    '<div class="kpi"><b>'+(pb==null?'não se paga':fmt(pb)+' anos')+'</b><span>Payback descontado, cenário base</span></div>'+
+    '<div class="kpi"><b>'+fmt(m.pneg*100)+'%</b><span>das simulações com VPL negativo</span></div></div>'+
+    '<h3 style="margin-top:22px;">Simulação de Monte Carlo ('+m.N.toLocaleString('pt-BR')+' rodadas)</h3>'+
+    '<div class="kpis"><div class="kpi"><b>'+fmt(m.mean)+'</b><span>VPL médio</span></div><div class="kpi"><b>'+fmt(m.p5)+'</b><span>Percentil 5 (caso ruim)</span></div>'+
+    '<div class="kpi"><b>'+fmt(m.p50)+'</b><span>Mediana</span></div><div class="kpi"><b>'+fmt(m.p95)+'</b><span>Percentil 95 (caso bom)</span></div></div>';
+  var B=24, bins=[], w=(m.max-m.min)/B||1, i;
+  for(i=0;i<B;i++) bins[i]=0;
+  m.out.forEach(function(x){ bins[Math.min(B-1,Math.floor((x-m.min)/w))]++; });
+  var top=Math.max.apply(null,bins);
+  h+='<div class="hist" role="img" aria-label="Distribuição do VPL simulado, de '+fmt(m.min)+' a '+fmt(m.max)+'">'+
+    bins.map(function(n,k){ return '<div'+((m.min+(k+0.5)*w)<0?' class="neg"':'')+' style="height:'+(n/top*100)+'%"></div>'; }).join('')+'</div>'+
+    '<div class="haxis"><span>'+fmt(m.min)+'</span><span>VPL simulado'+(m.pneg>0?' · barras vermelhas: VPL negativo':'')+'</span><span>'+fmt(m.max)+'</span></div>'+
+    '<div class="note"><b>Síntese.</b> No cenário base o projeto '+(nb>=0?'cria valor':'destrói valor')+' (VPL de '+fmt(nb)+'). Na simulação, '+fmt(m.pneg*100)+'% das rodadas terminaram com VPL negativo, e em 90% delas o VPL ficou entre '+fmt(m.p5)+' e '+fmt(m.p95)+'.</div>';
+  if(d.guess!=null) h+='<div class="note"><b>Sua posição inicial:</b> '+(d.guess===0?'investiria':'não investiria')+'. '+
+    ((d.guess===0)===(nb>=0)?'Ela coincide com o sinal do VPL no cenário base.':'Ela contraria o sinal do VPL no cenário base: vale rever a intuição ou as premissas.')+'</div>';
+  h+='<p class="hint">Como a simulação funciona: em cada rodada o fluxo anual é sorteado uma vez entre o pessimista e o otimista (distribuição triangular com pico no base) e vale para todo o horizonte; o investimento varia de forma uniforme dentro da faixa informada. A semente é fixa, então os mesmos dados geram sempre o mesmo resultado.</p>';
+  return h;
+}
+function sVplIn(d){
+  var v=d.vpl;
+  function f(id,label,key){ return '<div><label class="fld" for="'+id+'">'+label+'</label><input class="txt" id="'+id+'" type="number" step="any" data-k="vp" data-f="'+key+'" value="'+v[key]+'"></div>'; }
+  return '<div class="card"><h2>Quanto custa e por quanto tempo?</h2><p class="hint">Use a mesma unidade monetária em todos os campos (por exemplo, R$ mil).</p><div class="g3">'+
+    f('vi','Investimento inicial','invest')+f('vv','Variação possível do investimento (± %)','invVar')+f('vr','Taxa de desconto (% ao ano)','rate')+f('vy','Horizonte (anos)','years')+'</div></div>'+
+    '<div class="card"><h2>Quanto o projeto gera por ano?</h2><p class="hint">Fluxo de caixa líquido anual em três cenários. Se o fluxo cresce com o tempo, informe a taxa de crescimento.</p><div class="g3">'+
+    f('vp','Fluxo anual pessimista','pess')+f('vb','Fluxo anual base','base')+f('vo','Fluxo anual otimista','otim')+f('vg','Crescimento anual do fluxo (%)','growth')+'</div></div>'+
+    guessCard(d,['Investiria','Não investiria'],'Antes de ver a análise: você investiria?')+
+    '<div class="nav"><span class="spacer"></span><button class="btn b-pri" id="toAnalysis" data-act="step" data-n="1"'+(d.guess==null?' disabled':'')+'>Ver análise →</button></div>';
+}
+function sVplOut(d){
+  return '<div class="card">'+vplPremHTML(d)+'</div><div class="card"><h2>Resultado</h2><div style="margin-top:10px;">'+vplBody(d)+'</div></div>'+navEnd(d);
+}
+
+/* ================= TESTE A/B ================= */
+function normCdf(x){
+  var t=1/(1+0.2316419*Math.abs(x)), dd=0.3989422804014327*Math.exp(-x*x/2);
+  var p=dd*t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));
+  return x>=0?1-p:p;
+}
+function normInv(p){
+  var a=[-3.969683028665376e+01,2.209460984245205e+02,-2.759285104469687e+02,1.383577518672690e+02,-3.066479806614716e+01,2.506628277459239e+00],
+      b=[-5.447609879822406e+01,1.615858368580409e+02,-1.556989798598866e+02,6.680131188771972e+01,-1.328068155288572e+01],
+      c=[-7.784894002430293e-03,-3.223964580411365e-01,-2.400758277161838e+00,-2.549732539343734e+00,4.374664141464968e+00,2.938163982698783e+00],
+      e=[7.784695709041462e-03,3.224671290700398e-01,2.445134137142996e+00,3.754408661907416e+00], q, r;
+  if(p<0.02425){ q=Math.sqrt(-2*Math.log(p)); return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((e[0]*q+e[1])*q+e[2])*q+e[3])*q+1); }
+  if(p>1-0.02425){ q=Math.sqrt(-2*Math.log(1-p)); return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((e[0]*q+e[1])*q+e[2])*q+e[3])*q+1); }
+  q=p-0.5; r=q*q;
+  return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+}
+function abPlan(x){
+  var p1=x.base/100, p2=p1*(1+x.mde/100), al=x.alpha/100, pw=x.power/100;
+  if(!(p1>0&&p1<1)) return {err:'A taxa atual deve estar entre 0 e 100%.'};
+  if(!(x.mde!==0&&p2>0&&p2<1)) return {err:'Informe um efeito mínimo diferente de zero que mantenha a nova taxa entre 0 e 100%.'};
+  if(!(al>0&&al<0.5&&pw>0.5&&pw<1)) return {err:'Use significância entre 0 e 50% e poder entre 50 e 100%.'};
+  var za=normInv(1-al/2), zb=normInv(pw), pb=(p1+p2)/2;
+  var n=Math.ceil(Math.pow(za*Math.sqrt(2*pb*(1-pb))+zb*Math.sqrt(p1*(1-p1)+p2*(1-p2)),2)/Math.pow(p2-p1,2));
+  return {p1:p1,p2:p2,n:n,days:x.daily>0?Math.ceil(2*n/x.daily):null};
+}
+function abTest(x){
+  var nA=x.nA,cA=x.cA,nB=x.nB,cB=x.cB;
+  if(!(nA>0&&nB>0)) return {empty:true};
+  if(cA<0||cB<0||cA>nA||cB>nB) return {err:'As conversões não podem ser negativas nem maiores que o número de visitantes.'};
+  var pA=cA/nA, pB=cB/nB, pp=(cA+cB)/(nA+nB), se=Math.sqrt(pp*(1-pp)*(1/nA+1/nB));
+  if(!(se>0)) return {err:'Não há variação nos dados (nenhuma ou todas as observações converteram).'};
+  var z=(pB-pA)/se, pv=2*(1-normCdf(Math.abs(z))), za=normInv(1-x.alpha/200), su=Math.sqrt(pA*(1-pA)/nA+pB*(1-pB)/nB);
+  return {pA:pA,pB:pB,z:z,pv:pv,lo:pB-pA-za*su,hi:pB-pA+za*su,lift:pA>0?(pB-pA)/pA:null,
+    small:Math.min(cA,nA-cA,cB,nB-cB)<10};
+}
+function pc(x){ return (x*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%'; }
+function abPlanHTML(d){
+  var x=d.ab, r=abPlan(x);
+  if(r.err) return '<div class="note warn"><b>Revise os dados.</b> '+r.err+'</div>';
+  return '<div class="kpis"><div class="kpi"><b>'+r.n.toLocaleString('pt-BR')+'</b><span>observações por grupo</span></div>'+
+    '<div class="kpi"><b>'+(2*r.n).toLocaleString('pt-BR')+'</b><span>observações no total</span></div>'+
+    '<div class="kpi"><b>'+(r.days==null?'n/d':r.days.toLocaleString('pt-BR')+' dias')+'</b><span>duração estimada do teste</span></div></div>'+
+    '<div class="note"><b>Leitura.</b> Para detectar uma mudança da taxa de '+pc(r.p1)+' para '+pc(r.p2)+', com '+fmt(x.alpha)+'% de significância e '+fmt(x.power)+'% de poder, cada grupo precisa de '+r.n.toLocaleString('pt-BR')+' observações. Defina esse número antes de começar e só analise o resultado depois de atingi-lo.</div>';
+}
+function abResHTML(d){
+  var x=d.ab, r=abTest(x), pl=abPlan(x);
+  if(r.empty) return '<div class="empty">Informe os visitantes e as conversões dos dois grupos para ver o resultado.</div>';
+  if(r.err) return '<div class="note warn"><b>Revise os dados.</b> '+r.err+'</div>';
+  var sig=r.pv<x.alpha/100, h;
+  h='<div class="scroll"><table class="dt"><thead><tr><th>Grupo</th><th>Visitantes</th><th>Conversões</th><th>Taxa de conversão</th></tr></thead><tbody>'+
+    '<tr><td>A (atual)</td><td>'+x.nA.toLocaleString('pt-BR')+'</td><td>'+x.cA.toLocaleString('pt-BR')+'</td><td>'+pc(r.pA)+'</td></tr>'+
+    '<tr'+(sig&&r.pB>r.pA?' class="win"':'')+'><td>B (nova)</td><td>'+x.nB.toLocaleString('pt-BR')+'</td><td>'+x.cB.toLocaleString('pt-BR')+'</td><td>'+pc(r.pB)+'</td></tr></tbody></table></div>'+
+    '<div class="kpis"><div class="kpi"><b>'+(r.lift==null?'n/d':(r.lift>=0?'+':'')+fmt(r.lift*100)+'%')+'</b><span>variação relativa de B sobre A</span></div>'+
+    '<div class="kpi"><b>'+f3(r.z)+'</b><span>estatística z</span></div>'+
+    '<div class="kpi"><b>'+(r.pv<0.001?'< 0,001':f3(r.pv))+'</b><span>valor-p (bilateral)</span></div>'+
+    '<div class="kpi"><b>'+pc(r.lo)+' a '+pc(r.hi)+'</b><span>intervalo de '+fmt(100-x.alpha)+'% para a diferença (B − A)</span></div></div>'+
+    '<div class="note"><b>Síntese.</b> '+(sig?
+      'A diferença é estatisticamente significativa a '+fmt(x.alpha)+'%: a versão B converte '+(r.pB>r.pA?'mais':'menos')+' que a A. Avalie se o tamanho do efeito compensa o custo da mudança.':
+      'Não é possível afirmar que B difere de A: com estes dados, a diferença observada pode ser acaso. Isso não prova que as versões são iguais.')+'</div>';
+  if(!pl.err&&Math.min(x.nA,x.nB)<pl.n) h+='<div class="note warn"><b>Amostra abaixo do planejado.</b> O menor grupo tem '+Math.min(x.nA,x.nB).toLocaleString('pt-BR')+' observações; o planejamento pedia '+pl.n.toLocaleString('pt-BR')+'. O teste tem menos poder para detectar o efeito mínimo definido.</div>';
+  if(r.small) h+='<div class="note warn"><b>Poucas conversões.</b> Com menos de 10 conversões (ou não conversões) em um grupo, a aproximação normal usada no teste não é confiável.</div>';
+  return h;
+}
+function sAbPlan(d){
+  var x=d.ab;
+  function f(id,label,key){ return '<div><label class="fld" for="'+id+'">'+label+'</label><input class="txt" id="'+id+'" type="number" step="any" data-k="abf" data-f="'+key+'" value="'+x[key]+'"></div>'; }
+  return '<div class="card"><h2>Que efeito você quer detectar?</h2><p class="hint">O efeito mínimo é a menor melhora que justificaria adotar a mudança.</p><div class="g3">'+
+    f('ab1','Taxa de conversão atual (%)','base')+f('ab2','Efeito mínimo relativo (%)','mde')+f('ab3','Observações por dia (total)','daily')+
+    f('ab4','Significância α (%)','alpha')+f('ab5','Poder do teste (%)','power')+'</div></div>'+
+    '<div class="card"><h2>Tamanho de amostra necessário</h2><div id="abOut" data-v="plan">'+abPlanHTML(d)+'</div></div>'+
+    '<div class="nav"><span class="spacer"></span><button class="btn b-pri" data-act="step" data-n="1">Analisar o resultado →</button></div>';
+}
+function sAbResult(d){
+  var x=d.ab;
+  function f(id,label,key){ return '<div><label class="fld" for="'+id+'">'+label+'</label><input class="txt" id="'+id+'" type="number" step="1" min="0" data-k="abf" data-f="'+key+'" value="'+x[key]+'"></div>'; }
+  return '<div class="card"><h2>O que o teste mostrou?</h2><p class="hint">Informe os números de cada grupo ao final do teste.</p><div class="g3">'+
+    f('ab6','Grupo A · visitantes','nA')+f('ab7','Grupo A · conversões','cA')+f('ab8','Grupo B · visitantes','nB')+f('ab9','Grupo B · conversões','cB')+'</div></div>'+
+    '<div class="card"><h2>Resultado do teste</h2><div id="abOut" data-v="res" style="margin-top:10px;">'+abResHTML(d)+'</div></div>'+
+    '<div class="nav"><button class="btn b-out" data-act="step" data-n="0">← Voltar</button><span class="spacer"></span><button class="btn b-pri" data-act="pdf">Gerar relatório PDF</button></div>';
+}
+
+/* ================= RELATÓRIO PDF ================= */
+function buildReportGeneric(){
+  var p=proj(), d=dec(), k=d.method, body;
+  if(k==='vme') body='<h2>Matriz de decisão</h2>'+matrixTable(d,matrixOf(d))+'<h2>Valor esperado de cada alternativa</h2>'+vmeBody(d);
+  else if(k==='ahp') body='<h2>Desempenho informado</h2>'+matrixTable(d,d.data)+'<h2>Resultado do AHP-Gaussiano</h2>'+ahpBody(d);
+  else if(k==='vpl') body=vplPremHTML(d)+'<h2>Resultado</h2>'+vplBody(d);
+  else body='<h2>Planejamento do teste</h2><p>Taxa atual: '+fmt(d.ab.base)+'% · Efeito mínimo relativo: '+fmt(d.ab.mde)+'% · Significância: '+fmt(d.ab.alpha)+'% · Poder: '+fmt(d.ab.power)+'%</p>'+abPlanHTML(d)+'<h2>Resultado do teste</h2>'+abResHTML(d);
+  document.getElementById('printReport').innerHTML='<h1>'+esc(d.title||'Decisão sem título')+'</h1>'+
+    '<div class="psub">Projeto: '+esc(p.name||'sem nome')+' · '+today()+' · Método: '+METHODS[k].name+'</div>'+(p.desc?'<p>'+esc(p.desc)+'</p>':'')+body+
+    '<div class="pf">Apoio à Decisão · Desenvolvido por '+AUTHOR.name+' para fins educacionais</div>';
+}
+function buildReport(){
+  if(dec().method!=='dtsi'){ buildReportGeneric(); return; }
+  var p=proj(), d=dec(), m=matrixOf(d), r=dtsi(m,d.alts,d.states,d.alpha), rec=recommend(d.triage);
+  var h='<h1>'+esc(d.title||'Decisão sem título')+'</h1><div class="psub">Projeto: '+esc(p.name||'sem nome')+' · '+today()+' · Método: Decisão sob Incerteza · α = '+fa(d.alpha)+'</div>';
+  if(p.desc) h+='<p>'+esc(p.desc)+'</p>';
+  if(triageDone(d.triage)) h+='<div class="pb"><h2>Triagem da decisão</h2><table><thead><tr><th>Pergunta</th><th>Resposta</th></tr></thead><tbody>'+
+    QS.map(function(q){ var a=q.o.filter(function(o){return o[0]===d.triage[q.k];})[0]; return '<tr><td>'+q.t+'</td><td>'+(a?a[1]:'—')+'</td></tr>'; }).join('')+
+    '</tbody></table><p>Método recomendado pela triagem: <b>'+METHODS[rec.primary].name+'</b>. '+rec.why+'</p></div>';
+  if(d.mode==='builder'&&d.builder){
+    var b=d.builder;
+    h+='<div class="pb"><h2>Premissas</h2><p>Margem do novo produto: R$ '+fmt(b.margin)+' · Margem do produto atual: R$ '+fmt(b.marginOld)+' · Horizonte: '+fmt(b.horizon)+' ano(s)</p>'+
+      '<table><thead><tr><th>Participação (%)</th>'+d.states.map(function(s){return '<th>'+esc(s)+'</th>';}).join('')+'<th>Lançamento (R$ mil)</th><th>Canibalização (%)</th></tr></thead><tbody>'+
+      '<tr><td>Mercado (mil un./ano)</td>'+b.market.map(function(v){return '<td>'+fmt(v)+'</td>';}).join('')+'<td>—</td><td>—</td></tr>'+
+      d.alts.map(function(a,i){return '<tr><td>'+esc(a)+'</td>'+b.share[i].map(function(v){return '<td>'+fmt(v)+'</td>';}).join('')+'<td>'+fmt(b.launch[i])+'</td><td>'+fmt(b.cannib[i])+'</td></tr>';}).join('')+
+      '</tbody></table></div>';
+  }
+  h+='<div class="pb"><h2>Matriz de decisão</h2>'+matrixTable(d,m)+'</div>'+
+    '<div class="pb"><h2>Resultado dos seis critérios</h2><table><thead><tr><th>Critério</th><th>Perfil</th><th>Alternativa indicada</th><th>Valor de decisão</th></tr></thead><tbody>'+
+    r.methods.map(function(x){return '<tr><td>'+x.t+'</td><td>'+x.sub+'</td><td>'+esc(d.alts[x.win])+'</td><td>'+x.val+'</td></tr>';}).join('')+'</tbody></table></div>'+
+    '<h2>Leitura de cada critério</h2>'+r.methods.map(function(x){return '<div class="pb"><b>'+x.t+'</b><div class="pd">'+x.diag+'</div></div>';}).join('')+
+    '<div class="pb"><h2>Placar e síntese</h2><table><thead><tr><th>Alternativa</th><th>Critérios favoráveis</th></tr></thead><tbody>'+
+    r.order.map(function(i){return '<tr'+(r.tally[i]===r.top?' class="win"':'')+'><td>'+esc(d.alts[i])+'</td><td>'+r.tally[i]+' de 6</td></tr>';}).join('')+'</tbody></table>'+
+    '<p>'+verdictText(d,r)+'</p>'+
+    (d.guess!=null?'<p>Escolha inicial registrada antes da análise: <b>'+esc(d.alts[d.guess])+'</b> ('+r.tally[d.guess]+' de 6 critérios).</p>':'')+
+    r.dominated.map(function(x){return '<p>Alternativa dominada: '+esc(d.alts[x.a])+' (por '+esc(d.alts[x.by])+').</p>';}).join('')+'</div>';
+  if(d.mode==='builder'&&d.builder){
+    h+='<div class="pb"><h2>Sensibilidade (±30%)</h2><table><thead><tr><th>Premissa</th><th>−30%</th><th>+30%</th></tr></thead><tbody>'+
+      sensRows(d,r).map(function(x){return '<tr><td>'+x.name+'</td><td>'+esc(x.lo)+'</td><td>'+esc(x.hi)+'</td></tr>';}).join('')+'</tbody></table></div>';
+  }
+  h+='<div class="pf">Apoio à Decisão · Desenvolvido por '+AUTHOR.name+' para fins educacionais · Em decisões sob incerteza não há resposta única: o resultado explicita o perfil de risco do decisor.</div>';
+  document.getElementById('printReport').innerHTML=h;
+}
+
+/* ================= EXEMPLOS ================= */
+function exampleProject(k){
+  var d=newDecision(), P={id:uid(),created:today(),decisions:[d]};
+  d.method=k; d.step=1;
+  if(k==='dtsi'||k==='vme'){
+    d.title='Lançar ou não o novo produto?';
+    d.states=['Adoção rápida','Adoção gradual','Rejeição do mercado','Concorrente chega antes'];
+    P.desc='Empresa de bens de consumo avalia a estratégia de entrada de um produto que acaba de sair do P&D. Dados fictícios para estudo.';
+  }
+  if(k==='dtsi'){
+    P.name='Exemplo · Novo produto';
+    d.triage={prob:'nao',crit:'um',test:'sim',flow:'vez'};
+    d.alts=['Lançamento nacional','Piloto regional','Lançamento só no e-commerce','Não lançar'];
+    d.mode='builder';
+    d.builder={margin:20,marginOld:15,horizon:3,market:[400,200,50,150],
+      share:[[30,25,15,10],[10,8,5,5],[5,4,3,3],[0,0,0,0]],launch:[2500,600,250,0],cannib:[20,15,10,0]};
+  }else if(k==='vme'){
+    P.name='Exemplo · Novo produto com probabilidades';
+    d.alts=['Lançamento nacional','Piloto regional','Licenciar a tecnologia','Não lançar'];
+    d.data=[[3000,900,-1800,-600],[1400,700,-300,200],[600,500,250,400],[-400,0,150,-500]];
+    d.probs=[25,35,25,15];
+  }else if(k==='ahp'){
+    P.name='Exemplo · Seleção de fornecedor'; P.desc='Indústria escolhe o fornecedor de um componente crítico. Dados fictícios para estudo.';
+    d.title='Qual fornecedor contratar?';
+    d.alts=['Fornecedor A','Fornecedor B','Fornecedor C','Fornecedor D'];
+    d.states=['Preço unitário (R$)','Prazo de entrega (dias)','Índice de defeitos (%)','Capacidade (mil un./mês)'];
+    d.dirs=['min','min','min','max'];
+    d.data=[[42,12,1.8,80],[39,20,2.5,120],[45,8,0.9,60],[41,15,1.5,100]];
+  }else if(k==='vpl'){
+    P.name='Exemplo · Centro de distribuição'; P.desc='Empresa avalia abrir um centro de distribuição para reduzir o custo de frete. Valores em R$ mil, fictícios.';
+    d.title='Abrir o novo centro de distribuição?'; d.step=0;
+    d.vpl={invest:5000,invVar:10,rate:12,years:8,growth:0,pess:700,base:1100,otim:1500};
+  }else{
+    P.name='Exemplo · Nova página de vendas'; P.desc='Loja virtual testa uma nova página de vendas contra a atual. Dados fictícios para estudo.';
+    d.title='Adotar a nova página de vendas?'; d.step=0;
+    d.ab={base:4,mde:15,alpha:5,power:80,daily:2000,nA:12000,cA:480,nB:12000,cB:564};
+  }
+  ensureDims(d);
+  return P;
+}
+
+/* ================= INICIAR ANÁLISE ================= */
+function pnum(x,delim){
+  if(x==null) return null;
+  x=String(x).replace(/[R$%\s]/g,'').replace(/−/g,'-');
+  if(x==='') return null;
+  if(delim!==','){
+    if(x.indexOf(',')>=0) x=x.replace(/\./g,'').replace(',','.');
+    else if(/^[-+]?\d{1,3}(\.\d{3})+$/.test(x)) x=x.replace(/\./g,'');   /* 4.000 = quatro mil */
+  }
+  return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(x) ? parseFloat(x) : null;
+}
+function parseTable(txt){
+  var lines=String(txt).replace(/^﻿/,'').split(/\r?\n/).filter(function(l){return l.trim()!=='';});
+  if(lines.length<3) return {err:'A tabela precisa de pelo menos 3 linhas: o cabeçalho com os cenários e duas alternativas.'};
+  var h0=lines[0], delim=h0.indexOf('\t')>=0?'\t':(h0.indexOf(';')>=0?';':',');
+  var rows=lines.map(function(l){return l.split(delim).map(function(c){return c.trim().replace(/^"|"$/g,'');});});
+  var states=rows[0].slice(1);
+  while(states.length&&states[states.length-1]==='') states.pop();
+  if(states.length<2||states.length>6) return {err:'O cabeçalho deve trazer de 2 a 6 cenários (encontrados: '+states.length+'). A primeira coluna é o nome da alternativa.'};
+  var body=rows.slice(1);
+  if(body.length>6) return {err:'A tabela deve ter de 2 a 6 alternativas (encontradas: '+body.length+').'};
+  var alts=[], data=[], bad=0;
+  body.forEach(function(r,i){
+    alts.push(r[0]||('Alternativa '+(i+1)));
+    var row=[];
+    for(var j=0;j<states.length;j++){ var v=pnum(r[j+1],delim); if(v===null){ bad++; v=0; } row.push(v); }
+    data.push(row);
+  });
+  states=states.map(function(x,j){return x||('Cenário '+(j+1));});
+  return {alts:alts,states:states,data:data,bad:bad};
+}
+function startDecision(parsed){
+  var st=ui.start, p=st.pid!=='new'&&projById(st.pid);
+  if(!p){ p={id:uid(),name:st.pname.trim(),desc:'',created:today(),decisions:[]}; store.projects.unshift(p); }
+  var d=newDecision();
+  d.title=st.title.trim(); d.method=ui.mk||'dtsi';
+  if(d.method==='ahp') d.states=['Critério 1','Critério 2'];
+  if(triageDone(store.triage)) d.triage=JSON.parse(JSON.stringify(store.triage));
+  if(parsed){
+    d.alts=parsed.alts; d.states=parsed.states; d.data=parsed.data; d.step=1;
+    if(parsed.bad) d.importNote=parsed.bad+' célula(s) da tabela não eram números e ficaram como 0. Revise os valores abaixo.';
+  }
+  ensureDims(d); p.decisions.unshift(d);
+  ui.pid=p.id; ui.did=d.id; ui.view='decision'; resetStart(); save(); render();
+}
+function download(name,text,type){
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type:type}));
+  a.download=name; document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ================= RENDER ================= */
+function render(keepScroll){
+  var a=document.getElementById('app');
+  if(ui.view==='method'&&!METHODS[ui.mk]) ui.view='home';
+  if(ui.view==='project'&&!proj()) ui.view='home';
+  if(ui.view==='decision'&&!dec()) ui.view=proj()?'project':'home';
+  var V={home:vHome,method:vMethod,triage:vTriage,project:vProject,decision:vDecision};
+  a.innerHTML=V[ui.view]();
+  var p=proj(), d=dec(), home='<button data-act="home">Início</button> › ', t='';
+  if(ui.view==='method') t=home+esc(METHODS[ui.mk].name);
+  else if(ui.view==='triage') t=home+'Triagem';
+  else if(ui.view==='project') t=home+esc(p.name||'Projeto');
+  else if(ui.view==='decision') t=home+'<button data-act="openProject" data-id="'+p.id+'">'+esc(p.name||'Projeto')+'</button> › '+esc(d.title||'Decisão');
+  document.getElementById('crumbs').innerHTML=t;
+  renderSaveState();
+  if(!keepScroll) window.scrollTo(0,0);
+}
+
+/* ================= EVENTOS ================= */
+document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-act]'); if(!b) return;
+  var act=b.getAttribute('data-act'), id=b.getAttribute('data-id'), p=proj(), d=dec();
+  if(act.indexOf('del')!==0) ui.armed=null;
+
+  if(act==='home'){ ui.view='home'; ui.pid=ui.did=null; resetStart(); render(); }
+  else if(act==='openMethod'){ ui.mk=id; ui.view='method'; render(); }
+  else if(act==='triage'){ ui.view='triage'; render(); }
+  else if(act==='tri'){
+    store.triage[b.getAttribute('data-q')]=b.getAttribute('data-v'); save();
+    var grp=b.parentElement.querySelectorAll('.pill');
+    for(var i=0;i<grp.length;i++){ var on=grp[i]===b; grp[i].classList.toggle('sel',on); grp[i].setAttribute('aria-pressed',on); }
+    document.getElementById('recBox').innerHTML=recHTML(store.triage);
+  }
+  else if(act==='startGuided'){ startDecision(null); }
+  else if(act==='startImport'){
+    var parsed=parseTable(ui.start.paste);
+    if(parsed.err){ ui.start.err=parsed.err; render(true); } else startDecision(parsed);
+  }
+  else if(act==='pickCsv'){ document.getElementById('csv').click(); }
+  else if(act==='tplCsv'){ download('modelo-'+ui.mk+'.csv','\uFEFF'+START[ui.mk].tpl,'text/csv;charset=utf-8'); }
+  else if(act==='example'){ var ex=exampleProject(ui.mk||'dtsi'); store.projects.unshift(ex); ui.pid=ex.id; ui.did=ex.decisions[0].id; ui.view='decision'; resetStart(); save(); render(); }
+  else if(act==='newProject'){ var np={id:uid(),name:'',desc:'',created:today(),decisions:[]}; store.projects.unshift(np); ui.pid=np.id; ui.did=null; ui.view='project'; save(); render(); }
+  else if(act==='import'){ document.getElementById('imp').click(); }
+  else if(act==='openProject'){ ui.pid=id; ui.did=null; ui.view='project'; render(); }
+  else if(act==='delProject'||act==='delDecision'){
+    if(ui.armed!==act+id){ ui.armed=act+id; render(true); return; }
+    ui.armed=null;
+    if(act==='delProject') store.projects=store.projects.filter(function(x){return x.id!==id;});
+    else p.decisions=p.decisions.filter(function(x){return x.id!==id;});
+    save(); render(true);
+  }
+  else if(act==='export'){ exportProject(p); }
+  else if(act==='newDecision'){ resetStart(); ui.start.pid=p.id; ui.did=null; ui.view='home'; render(); }
+  else if(act==='openDecision'){ ui.did=id; ui.view='decision'; render(); }
+  else if(act==='aboutMethod'){ ui.mk=d.method; ui.view='method'; render(); }
+  else if(act==='step'){ var n=+b.getAttribute('data-n'); if(canStep(d,n)){ d.step=n; save(); render(); } }
+  else if(act==='addAlt'&&d.alts.length<6){ d.alts.push('Alternativa '+String.fromCharCode(65+d.alts.length)); ensureDims(d); save(); render(true); }
+  else if(act==='remAlt'&&d.alts.length>2){ d.alts.pop(); ensureDims(d); save(); render(true); }
+  else if(act==='addSt'&&d.states.length<6){ d.states.push(lab(d).col+' '+(d.states.length+1)); ensureDims(d); save(); render(true); }
+  else if(act==='remSt'&&d.states.length>2){ d.states.pop(); ensureDims(d); save(); render(true); }
+  else if(act==='mode'){ d.mode=b.getAttribute('data-v'); if(d.mode==='builder'&&!d.builder) d.builder=defaultBuilder(d); ensureDims(d); save(); render(true); }
+  else if(act==='toDirect'){ d.data=computeBuilder(d); d.mode='direct'; save(); render(true); }
+  else if(act==='guess'){ d.guess=+b.getAttribute('data-i'); save(); render(true); }
+  else if(act==='pdf'){ buildReport(); window.print(); }
+});
+
+document.addEventListener('input',function(e){
+  var el=e.target, k=el.getAttribute('data-k'); if(!k) return;
+  var p=proj(), d=dec(), i=+el.getAttribute('data-i'), j=+el.getAttribute('data-j');
+  if(k==='spid'){ ui.start.pid=el.value; render(true); return; }
+  if(k==='spname'){ ui.start.pname=el.value; return; }
+  if(k==='stitle'){ ui.start.title=el.value; return; }
+  if(k==='spaste'){ ui.start.paste=el.value; ui.start.err=''; return; }
+  if(k==='prob'){ d.probs[i]=num(el.value); document.getElementById('probSum').innerHTML=probSumHTML(d); save(); return; }
+  if(k==='dir'){ d.dirs[i]=el.value; save(); return; }
+  if(k==='vp'){ d.vpl[el.getAttribute('data-f')]=num(el.value); save(); return; }
+  if(k==='abf'){
+    d.ab[el.getAttribute('data-f')]=num(el.value);
+    var ao=document.getElementById('abOut'); if(ao) ao.innerHTML=ao.getAttribute('data-v')==='plan'?abPlanHTML(d):abResHTML(d);
+    save(); return;
+  }
+  if(k==='pname') p.name=el.value;
+  else if(k==='pdesc') p.desc=el.value;
+  else if(k==='dtitle') d.title=el.value;
+  else if(k==='alt') d.alts[i]=el.value;
+  else if(k==='st') d.states[i]=el.value;
+  else if(k==='cell'){ d.data[i][j]=num(el.value); delete d.importNote; }
+  else if(k==='b') d.builder[el.getAttribute('data-f')]=num(el.value);
+  else if(k==='bmk') d.builder.market[j]=num(el.value);
+  else if(k==='bsh') d.builder.share[i][j]=num(el.value);
+  else if(k==='bl') d.builder.launch[i]=num(el.value);
+  else if(k==='bc') d.builder.cannib[i]=num(el.value);
+  else if(k==='alpha'){ d.alpha=num(el.value); document.getElementById('alphaV').textContent=fa(d.alpha); document.getElementById('anBody').innerHTML=analysisBody(d); }
+  if(k.charAt(0)==='b'){ var pv=document.getElementById('bPreview'); if(pv) pv.innerHTML=matrixTable(d,matrixOf(d)); }
+  save();
+});
+
+/* ================= IMPORTAR / EXPORTAR ================= */
+function exportProject(p){
+  var blob=new Blob([JSON.stringify({tipo:'apoio-decisao-projeto',versao:1,projeto:p},null,2)],{type:'application/json'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=((p.name||'projeto').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'projeto')+'.json';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+document.getElementById('imp').addEventListener('change',function(e){
+  var f=e.target.files[0]; if(!f) return;
+  var rd=new FileReader();
+  rd.onload=function(){
+    try{
+      var o=JSON.parse(rd.result), p=o&&o.projeto;
+      if(!p||!Array.isArray(p.decisions)) throw new Error('formato');
+      p.id=uid(); p.decisions.forEach(function(d){ d.id=uid(); migrate(d); ensureDims(d); });
+      store.projects.unshift(p); ui.pid=p.id; ui.view='project'; save(); render();
+    }catch(err){
+      document.getElementById('app').insertAdjacentHTML('afterbegin','<div class="note warn"><b>Não foi possível importar.</b> O arquivo não é um projeto exportado por esta plataforma.</div>');
+    }
+    e.target.value='';
+  };
+  rd.readAsText(f);
+});
+
+document.getElementById('csv').addEventListener('change',function(e){
+  var f=e.target.files[0]; if(!f) return;
+  var rd=new FileReader();
+  rd.onload=function(){
+    var txt;
+    try{ txt=new TextDecoder('utf-8',{fatal:true}).decode(rd.result); }
+    catch(err){ txt=new TextDecoder('windows-1252').decode(rd.result); }
+    ui.start.paste=txt; ui.start.err=''; render(true);
+    e.target.value='';
+  };
+  rd.readAsArrayBuffer(f);
+});
+
+loadStore();
+renderFoot();
+render();
+})();
+</script>
+</body>
+</html>
